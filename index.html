@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <button class="active" data-tab="home" onclick="tab('home',this)">Главная</button>
 <button data-tab="profile" onclick="tab('profile',this)">Мой профиль</button>
 <button data-tab="journal" onclick="tab('journal',this)">Журнал</button>
+<button data-tab="attendance" onclick="tab('attendance',this)">Посещаемость</button>
 <button data-tab="students" onclick="tab('students',this)">Ученики</button>
 <button data-tab="schedule" onclick="tab('schedule',this)">Расписание</button>
 <button data-tab="homework" onclick="tab('homework',this)">Домашка</button>
@@ -53,6 +54,22 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <div class="row" style="margin-top:15px"><h3 style="margin:5px 0">Оценки</h3><div id="journalFilterWrap"><select id="journalFilter" onchange="renderJournal()"><option value="all">Все ученики</option></select></div></div>
 <div class="tablewrap"><table><thead><tr><th>Дата</th><th>Ученик</th><th>Предмет</th><th>Оценка</th><th>Комментарий</th><th id="deleteHead"></th></tr></thead><tbody id="gradesTable"></tbody></table></div><p id="emptyGrades" class="muted">Пока оценок нет.</p></section>
 <section id="students" class="panel page hidden"><h2>👥 Ученики</h2><div id="studentAdmin"><div class="row stack-mobile"><div><label>Имя нового ученика</label><input id="newStudent" placeholder="Имя или ник"></div><button class="btn primary" onclick="addStudent()">Добавить ученика</button></div></div><div id="studentsList" class="grid"></div></section>
+
+<section id="attendance" class="panel page hidden"><h2>📍 Посещаемость</h2>
+<p class="muted">Отмечаем присутствие на занятиях и смотрим историю посещаемости.</p>
+<div id="attendanceTeacher" class="student-card hidden">
+  <div class="row stack-mobile"><div><label>Дата</label><input id="attendanceDate" type="date" onchange="renderAttendance()"></div><button class="btn primary" onclick="saveAttendance()">Сохранить отметки</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Ученик</th><th>Статус</th></tr></thead><tbody id="attendanceRows"></tbody></table></div>
+  <p id="attendanceMessage" class="small good"></p>
+</div>
+<div id="attendanceStudent" class="hidden">
+  <div class="grid" id="attendanceStats"></div>
+  <h3>Моя история посещаемости</h3>
+  <div class="tablewrap"><table><thead><tr><th>Дата</th><th>Статус</th></tr></thead><tbody id="myAttendanceRows"></tbody></table></div>
+  <p id="attendanceEmpty" class="muted">Отметок пока нет.</p>
+</div>
+</section>
+
 <section id="schedule" class="panel page hidden"><h2>🗓️ Расписание</h2><p class="muted">Еженедельное расписание школы.</p><div class="tablewrap"><table><thead><tr><th>Время</th><th>Понедельник</th><th>Вторник</th><th>Среда</th><th>Четверг</th><th>Пятница</th></tr></thead><tbody id="scheduleBody"></tbody></table></div></section>
 <section id="homework" class="panel page hidden"><h2>📚 Домашние задания</h2><p class="muted">Учителя публикуют задания, ученики отмечают отправку, а учитель проверяет выполнение.</p>
 <div id="homeworkTeacher" class="student-card hidden"><h3>＋ Выдать задание</h3><div class="grid"><div><label>Название задания</label><input id="taskTitle" maxlength="90" placeholder="Например: упражнение 5"></div><div><label>Предмет</label><select id="taskSubject"></select></div><div><label>Срок сдачи</label><input id="taskDue" type="date"></div></div><label>Описание задания</label><textarea id="taskDescription" placeholder="Что нужно сделать?"></textarea><button class="btn primary" onclick="createTask()">Опубликовать задание</button><p id="taskMessage" class="small good"></p></div>
@@ -63,16 +80,16 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 const subjects=["Вирусоведение","Зверология Эпштейна","Основы Безопасности и Спагетти Дилдака","Технологии Китайцев","Русский Ермак","Литературный Ермак","Меллстроматика","Бурмалдатика","КНБКИ"];
 const schedule=[["08:30","Вирусоведение","Зверология Эпштейна","Русский Ермак","Меллстроматика","КНБКИ"],["09:25","Русский Ермак","Технологии Китайцев","Бурмалдатика","Вирусоведение","Зверология Эпштейна"],["10:30","Литературный Ермак","Меллстроматика","КНБКИ","Технологии Китайцев","Русский Ермак"],["11:25","Бурмалдатика","КНБКИ","Основы Безопасности и Спагетти Дилдака","Литературный Ермак","Основы Безопасности и Спагетти Дилдака"],["12:20","Технологии Китайцев","Литературный Ермак","Зверология Эпштейна","Бурмалдатика","Меллстроматика"]];
 let db=JSON.parse(localStorage.getItem("mv_portal_v3")||"null")||{users:[{name:"Ученик",pass:"1234",role:"student",avatar:"🙂"},{name:"Учитель",pass:"1234",role:"teacher",avatar:"🤓"},{name:"Админ",pass:"1234",role:"admin",avatar:"⭐"}],grades:[],homework:[]};
-db.users.forEach(u=>{if(!u.avatar)u.avatar=u.role==="teacher"?"🤓":"🙂"});db.grades=db.grades||[];db.homework=db.homework||[];
+db.users.forEach(u=>{if(!u.avatar)u.avatar=u.role==="teacher"?"🤓":"🙂"});db.grades=db.grades||[];db.homework=db.homework||[];db.attendance=db.attendance||{};
 let current=null;
 function save(){localStorage.setItem("mv_portal_v3",JSON.stringify(db))}
 function isTeacher(){return current&&["teacher","admin"].includes(current.role)}
 function showRegister(){document.getElementById("register").classList.toggle("hidden")}
 function login(){const n=document.getElementById("loginName").value.trim(),p=document.getElementById("loginPass").value;const u=db.users.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.pass===p);if(!u){document.getElementById("authMsg").textContent="Не получилось войти. Проверь логин и пароль.";return}current=u;startApp()}
 function register(){const n=document.getElementById("regName").value.trim(),p=document.getElementById("regPass").value,r=document.getElementById("regRole").value,c=document.getElementById("regCode").value.trim();if(!n||!p){alert("Заполни имя и пароль.");return}if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой логин уже есть.");return}if(r==="teacher"&&c!=="MV-TEACHER-2026"){alert("Неверный код учителя.");return}if(r==="admin"&&c!=="MV-ADMIN-2026"){alert("Неверный код администратора.");return}const u={name:n,pass:p,role:r,avatar:"🙂"};db.users.push(u);save();current=u;startApp()}
-function startApp(){document.getElementById("auth").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("welcome").textContent=current.avatar+" "+current.name+"!";document.getElementById("roleLabel").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];document.getElementById("teacherControls").classList.toggle("hidden",!isTeacher());document.getElementById("studentAdmin").classList.toggle("hidden",!isTeacher());document.getElementById("journalFilterWrap").classList.toggle("hidden",!isTeacher());document.getElementById("homeworkTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("deleteHead").textContent=isTeacher()?"Действие":"";document.getElementById("gradeDate").value=new Date().toISOString().slice(0,10);fillSelects();renderAll();renderProfile();tab("home",document.querySelector('nav button[data-tab="home"]'))}
+function startApp(){document.getElementById("auth").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("welcome").textContent=current.avatar+" "+current.name+"!";document.getElementById("roleLabel").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];document.getElementById("teacherControls").classList.toggle("hidden",!isTeacher());document.getElementById("studentAdmin").classList.toggle("hidden",!isTeacher());document.getElementById("journalFilterWrap").classList.toggle("hidden",!isTeacher());document.getElementById("homeworkTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("attendanceTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("attendanceStudent").classList.toggle("hidden",isTeacher());document.getElementById("attendanceDate").value=new Date().toISOString().slice(0,10);document.getElementById("deleteHead").textContent=isTeacher()?"Действие":"";document.getElementById("gradeDate").value=new Date().toISOString().slice(0,10);fillSelects();renderAll();renderProfile();tab("home",document.querySelector('nav button[data-tab="home"]'))}
 function logout(){current=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
-function tab(id,btn){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");if(id==="homework")renderHomework()}
+function tab(id,btn){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");if(id==="homework")renderHomework();if(id==="attendance")renderAttendance()}
 function students(){return db.users.filter(x=>x.role==="student")}
 function fillSelects(){const opts=students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");document.getElementById("gradeStudent").innerHTML=opts||'<option value="">Нет учеников</option>';document.getElementById("gradeSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("taskSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("journalFilter").innerHTML='<option value="all">Все ученики</option>'+students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("")}
 function addStudent(){const n=document.getElementById("newStudent").value.trim();if(!n)return;if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой пользователь уже есть.");return}db.users.push({name:n,pass:"welcome123",role:"student",avatar:"🙂"});save();document.getElementById("newStudent").value="";fillSelects();renderAll()}
@@ -82,6 +99,34 @@ function renderJournal(){const filter=isTeacher()?document.getElementById("journ
 function renderStudents(){document.getElementById("studentsList").innerHTML=students().map(s=>{const gs=db.grades.filter(g=>g.student===s.name),nums=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2):"—";return `<div class="student-card"><div class="row"><div style="font-size:32px;flex:0 0 auto">${esc(s.avatar||"🙂")}</div><div><h3>${esc(s.name)}</h3><span class="pill">Ученик</span></div></div><p class="muted small">Оценок: ${gs.length}</p><div>Средний балл: <b>${avg}</b></div></div>`}).join("")||'<p class="muted">Пока учеников нет. Добавь первого через форму выше.</p>'}
 function renderProfile(){document.getElementById("profileAvatar").textContent=current.avatar||"🙂";document.getElementById("profileDisplayName").textContent=current.name;document.getElementById("profileRole").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];document.getElementById("editName").value=current.name;document.getElementById("editAvatar").value=current.avatar||"🙂";const gs=db.grades.filter(g=>g.student===current.name),nums=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2):"—";document.getElementById("myStats").innerHTML=current.role==="student"?`<b>Моя успеваемость</b><p>Оценок: ${gs.length}</p><p>Средний балл: <b>${avg}</b></p>`:`<b>Информация профиля</b><p>Роль: ${document.getElementById("profileRole").textContent}</p><p>Ученики в журнале: ${students().length}</p>`}
 function saveProfile(){const old=current.name,n=document.getElementById("editName").value.trim(),a=document.getElementById("editAvatar").value;if(!n){alert("Имя не может быть пустым.");return}if(db.users.some(u=>u!==current&&u.name.toLowerCase()===n.toLowerCase())){alert("Это имя уже занято. Выбери другое.");return}if(old!==n){db.grades.forEach(g=>{if(g.student===old)g.student=n});db.homework.forEach(t=>{if(t.submissions&&t.submissions[old]){t.submissions[n]=t.submissions[old];delete t.submissions[old]}})}current.name=n;current.avatar=a;save();document.getElementById("welcome").textContent=current.avatar+" "+current.name+"!";renderProfile();renderAll();document.getElementById("profileMsg").textContent="Профиль сохранён!"}
+
+let attendanceDraft={};
+function renderAttendance(){
+ const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+ if(isTeacher()){
+   const saved=db.attendance[date]||{};
+   attendanceDraft={...saved};
+   document.getElementById("attendanceRows").innerHTML=students().map((s,i)=>{
+     const v=attendanceDraft[s.name]||"present";
+     return `<tr><td>${esc(s.avatar||"🙂")} ${esc(s.name)}</td><td><select id="att_${i}" onchange="attendanceDraft['${esc(s.name).replace(/'/g,"&#39;")}']=this.value"><option value="present" ${v==="present"?"selected":""}>Присутствует</option><option value="absent" ${v==="absent"?"selected":""}>Отсутствует</option><option value="late" ${v==="late"?"selected":""}>Опоздал(а)</option></select></td></tr>`;
+   }).join("")||'<tr><td colspan="2" class="muted">Пока нет учеников.</td></tr>';
+ } else {
+   const entries=Object.entries(db.attendance||{}).filter(([d,records])=>records&&records[current.name]).sort((a,b)=>b[0].localeCompare(a[0]));
+   const count={present:0,absent:0,late:0};entries.forEach(([d,r])=>{if(count[r[current.name]]!==undefined)count[r[current.name]]++});
+   document.getElementById("attendanceStats").innerHTML=`<div class="student-card"><div class="muted">Присутствовал(а)</div><div class="stat good">${count.present}</div></div><div class="student-card"><div class="muted">Отсутствовал(а)</div><div class="stat danger">${count.absent}</div></div><div class="student-card"><div class="muted">Опозданий</div><div class="stat">${count.late}</div></div>`;
+   document.getElementById("myAttendanceRows").innerHTML=entries.map(([d,r])=>`<tr><td>${esc(d)}</td><td>${r[current.name]==="present"?'<span class="good">Присутствовал(а)</span>':r[current.name]==="absent"?'<span class="danger">Отсутствовал(а)</span>':'<span class="warn">Опоздал(а)</span>'}</td></tr>`).join("");
+   document.getElementById("attendanceEmpty").classList.toggle("hidden",entries.length>0);
+ }
+}
+function saveAttendance(){
+ if(!isTeacher())return;
+ students().forEach((s,i)=>{const el=document.getElementById("att_"+i);if(el)attendanceDraft[s.name]=el.value});
+ const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+ db.attendance[date]={...attendanceDraft};save();
+ document.getElementById("attendanceMessage").textContent="Посещаемость за "+date+" сохранена!";
+ renderAttendance();
+}
+
 function createTask(){if(!isTeacher())return;const title=document.getElementById("taskTitle").value.trim(),description=document.getElementById("taskDescription").value.trim(),subject=document.getElementById("taskSubject").value,due=document.getElementById("taskDue").value;if(!title||!description){alert("Добавь название и описание задания.");return}db.homework.unshift({id:Date.now(),title,description,subject,due,author:current.name,created:new Date().toISOString().slice(0,10),submissions:{}});save();document.getElementById("taskTitle").value="";document.getElementById("taskDescription").value="";document.getElementById("taskDue").value="";document.getElementById("taskMessage").textContent="Задание опубликовано!";renderHomework();document.getElementById("statTasks").textContent=db.homework.length}
 function submitTask(id){const t=db.homework.find(x=>x.id===id);if(!t||current.role!=="student")return;t.submissions=t.submissions||{};const old=t.submissions[current.name];if(old&&old.status!=="returned")return;t.submissions[current.name]={status:"submitted",date:new Date().toISOString().slice(0,10)};save();renderHomework()}
 function reviewTask(id,student,status){if(!isTeacher())return;const t=db.homework.find(x=>x.id===id);if(!t)return;t.submissions=t.submissions||{};if(!t.submissions[student])return;t.submissions[student].status=status;save();renderHomework()}
