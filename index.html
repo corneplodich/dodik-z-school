@@ -1,186 +1,120 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111522">
 <title>Портал dodik'z школы</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#10121b;color:#f1f2f8;font-family:Arial,sans-serif}
-header{background:#191d2b;padding:24px 18px;border-bottom:1px solid #30364a}
-header h1{font-size:25px;margin:0 0 8px}
-header p{color:#aab1c5;margin:0}
-nav{display:flex;gap:8px;overflow-x:auto;padding:12px;background:#191d2b}
-nav button{background:#292f42;color:white;border:0;border-radius:10px;padding:12px 15px;white-space:nowrap;font-size:14px}
-nav button.active{background:#6558d9}
-main{padding:18px;max-width:850px;margin:auto}
-section{display:none}
-section.active{display:block}
-.card{background:#1b2030;border:1px solid #30364a;border-radius:15px;padding:17px;margin:12px 0}
-h2{font-size:22px}
-h3{margin-top:0}
-.muted{color:#aab1c5}
-select{background:#292f42;color:white;border:1px solid #454d66;padding:11px;border-radius:9px;font-size:15px}
-.lesson{padding:12px 0;border-bottom:1px solid #30364a}
-.lesson:last-child{border:0}
-.tag{color:#a99fff;font-size:12px}
-.task{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #30364a}
-.task input{width:19px;height:19px}
-button.action{background:#6558d9;color:white;border:0;border-radius:9px;padding:11px 15px;font-size:15px}
-.answer{display:block;margin:10px 0}
-.answer input{margin-right:8px}
-footer{text-align:center;color:#858ca2;padding:25px;font-size:12px}
+:root{--bg:#10131e;--panel:#1a2030;--panel2:#222b40;--line:#303a50;--text:#f4f5fb;--muted:#aab3c8;--accent:#7968ee;--accent2:#a99cff;--good:#59c99a;--bad:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;background:var(--accent);color:white;font-weight:650}
+button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#713d4b}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111827;color:var(--text);margin:5px 0 12px}
+header{padding:20px max(18px,calc((100% - 1050px)/2));background:#181e2c;border-bottom:1px solid var(--line)}
+header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:var(--muted)}
+main{max-width:1050px;margin:auto;padding:18px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px max(18px,calc((100% - 1050px)/2));background:#181e2c}
+nav button{white-space:nowrap;background:var(--panel2)}nav button.active{background:var(--accent)}
+.view{display:none}.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+h2{font-size:22px;margin:8px 0}h3{margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;background:#302c57;color:#c9c1ff;border-radius:30px;padding:4px 9px;font-size:12px;margin:3px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lesson,.item{padding:11px 0;border-bottom:1px solid var(--line)}.lesson:last-child,.item:last-child{border:0}
+label.check{display:flex;gap:10px;align-items:center;padding:9px 0}label.check input{width:auto;margin:0}
+.auth{max-width:480px;margin:35px auto}.auth .card{padding:22px}
+.hidden{display:none!important}.notice{border-left:3px solid var(--accent);padding:10px 12px;background:#20263a;border-radius:8px}
+footer{text-align:center;color:#7f8aa2;padding:25px;font-size:12px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </style>
 </head>
 <body>
-<header>
-<h1>🎓 Портал dodik'z школы</h1>
-<p>Добро пожаловать в Малую Вкус!</p>
-</header>
-
-<nav>
-<button class="active" onclick="show('home',this)">Главная</button>
-<button onclick="show('schedule',this)">Расписание</button>
-<button onclick="show('homework',this)">Домашка</button>
-<button onclick="show('grades',this)">Оценки</button>
-<button onclick="show('tests',this)">Тесты</button>
+<header><h1>🎓 Портал dodik'z школы</h1><p>Малая Вкус · школьная информационная система</p></header>
+<div id="auth" class="auth">
+ <div class="card">
+  <h2 id="authTitle">Добро пожаловать!</h2>
+  <p class="muted" id="authHint">Войди или создай учебный аккаунт.</p>
+  <div id="loginForm">
+   <label>Логин<input id="loginName" autocomplete="username" placeholder="Например, dodik"></label>
+   <label>Пароль<input id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль"></label>
+   <button onclick="login()">Войти</button>
+   <button class="secondary" onclick="toggleAuth(true)">Создать аккаунт</button>
+  </div>
+  <div id="registerForm" class="hidden">
+   <label>Имя или ник<input id="regName" placeholder="Как тебя показывать в портале"></label>
+   <label>Логин<input id="regLogin" placeholder="Придумай логин"></label>
+   <label>Пароль<input id="regPass" type="password" placeholder="Не используй настоящий пароль от почты"></label>
+   <label>Код приглашения (необязательно)<input id="regCode" placeholder="Для ученика оставь пустым"></label>
+   <p class="small">Без кода создаётся ученический аккаунт. Демокоды для учителя и администратора указаны в инструкции под сайтом — это учебная демонстрация, не настоящая защита.</p>
+   <button onclick="register()">Зарегистрироваться</button>
+   <button class="secondary" onclick="toggleAuth(false)">Назад ко входу</button>
+  </div>
+  <p id="authMsg" class="small"></p>
+ </div>
+ <div class="notice small">Демонстрационный проект: аккаунты и данные сохраняются только в этом браузере на этом устройстве. Не используй настоящие пароли и личные данные.</div>
+</div>
+<div id="app" class="hidden">
+<nav id="nav">
+ <button class="active" data-view="home" onclick="go('home',this)">Главная</button>
+ <button data-view="schedule" onclick="go('schedule',this)">Расписание</button>
+ <button data-view="homework" onclick="go('homework',this)">Домашка</button>
+ <button data-view="grades" onclick="go('grades',this)">Журнал</button>
+ <button data-view="tests" onclick="go('tests',this)">Тесты</button>
+ <button data-view="manage" id="manageTab" class="hidden" onclick="go('manage',this)">Управление</button>
 </nav>
-
 <main>
-<section id="home" class="active">
-<h2>Главная страница</h2>
-<div class="card">
-<h3>Приветствуем в школе!</h3>
-<p>Это официальный учебный портал dodik'z школы.</p>
-<p class="muted">Здесь собраны расписание, домашние задания, оценки и тесты.</p>
-</div>
-<div class="card">
-<h3>📚 Наши предметы</h3>
-<p>Вирусоведение</p>
-<p>Зверология Эпштейна</p>
-<p>Русский Ермак</p>
-<p>Литературный Ермак</p>
-<p>Бурмалдатика</p>
-<p>Меллстроматика</p>
-<p>Технологии Китайцев</p>
-<p>КНБКИ</p>
-<p>Основы Безопасности и Спагетти Дилдака</p>
-</div>
+<section id="home" class="view active">
+ <div class="row"><div><h2 id="welcome">Добро пожаловать!</h2><p class="muted" id="roleText"></p></div><button class="secondary" onclick="logout()">Выйти</button></div>
+ <div class="grid">
+  <div class="card"><span class="pill">Учебная неделя</span><h3>📅 Расписание</h3><p class="muted">Пять дней и любимые предметы Малой Вкус.</p><button onclick="goById('schedule')">Открыть</button></div>
+  <div class="card"><span class="pill">Задания</span><h3>📝 Домашка</h3><p class="muted">Отмечай выполненное или добавляй задания, если ты учитель.</p><button onclick="goById('homework')">Открыть</button></div>
+  <div class="card"><span class="pill">Успеваемость</span><h3>🏆 Журнал</h3><p class="muted">Демо-оценки и учебные результаты.</p><button onclick="goById('grades')">Открыть</button></div>
+  <div class="card"><span class="pill">Проверка знаний</span><h3>🧠 Тесты</h3><p class="muted">Пройди тест по КНБКИ.</p><button onclick="goById('tests')">Открыть</button></div>
+ </div>
+ <div class="notice">Это шуточная школьная система. Все ученики и оценки в демонстрации вымышленные.</div>
 </section>
-
-<section id="schedule">
-<h2>📅 Расписание уроков</h2>
-<div class="card">
-<label for="day">Выбери день: </label>
-<select id="day" onchange="drawSchedule()">
-<option>Понедельник</option><option>Вторник</option>
-<option>Среда</option><option>Четверг</option><option>Пятница</option>
-</select>
-<div id="lessons"></div>
-</div>
-</section>
-
-<section id="homework">
-<h2>📝 Домашние задания</h2>
-<p class="muted">Отмечай задания, которые уже выполнил.</p>
-<div class="card" id="tasks">
-<label class="task"><input type="checkbox"> Повторить тему по КНБКИ</label>
-<label class="task"><input type="checkbox"> Подготовить паспорт фантастического существа</label>
-<label class="task"><input type="checkbox"> Выполнить упражнения по Русскому Ермаку</label>
-<label class="task"><input type="checkbox"> Повторить правила безопасности</label>
-<label class="task"><input type="checkbox"> Прочитать материал по Бурмалдатике</label>
-</div>
-<p id="progress" class="muted">Выполнено: 0 из 5</p>
-</section>
-
-<section id="grades">
-<h2>🏆 Оценки</h2>
-<p class="muted">Демонстрационные оценки — не настоящие школьные результаты.</p>
-<div class="card">
-<p>КНБКИ — <b>5</b></p>
-<p>Русский Ермак — <b>4</b></p>
-<p>Зверология Эпштейна — <b>5</b></p>
-<p>Бурмалдатика — <b>4</b></p>
-<p>Меллстроматика — <b>5</b></p>
-<p>Вирусоведение — <b>5</b></p>
-</div>
-</section>
-
-<section id="tests">
-<h2>🧠 Тест по КНБКИ</h2>
-<div class="card">
-<h3>Вопрос 1</h3>
-<p>Что должен делать ответственный ученик?</p>
-<label class="answer"><input type="radio" name="q1" value="a"> Игнорировать задания</label>
-<label class="answer"><input type="radio" name="q1" value="b"> Выполнять обещания и обязанности</label>
-<label class="answer"><input type="radio" name="q1" value="c"> Всегда обвинять других</label>
-<hr>
-<h3>Вопрос 2</h3>
-<p>Что делать, если допустил ошибку?</p>
-<label class="answer"><input type="radio" name="q2" value="a"> Признать её и постараться исправить</label>
-<label class="answer"><input type="radio" name="q2" value="b"> Скрыть её</label>
-<label class="answer"><input type="radio" name="q2" value="c"> Перестать учиться</label>
-<hr>
-<h3>Вопрос 3</h3>
-<p>Что такое критическое мышление?</p>
-<label class="answer"><input type="radio" name="q3" value="a"> Верить всему подряд</label>
-<label class="answer"><input type="radio" name="q3" value="b"> Никогда не задавать вопросов</label>
-<label class="answer"><input type="radio" name="q3" value="c"> Проверять информацию и размышлять</label>
-<br>
-<button class="action" onclick="checkTest()">Проверить ответы</button>
-<p id="result"></p>
-<button class="action" onclick="resetTest()">Начать заново</button>
-</div>
-</section>
-</main>
-
-<footer>Портал dodik'z школы · Версия 1.0</footer>
-
+<section id="schedule" class="view"><h2>📅 Расписание</h2><div class="card"><label>День недели<select id="day" onchange="drawSchedule()"><option>Понедельник</option><option>Вторник</option><option>Среда</option><option>Четверг</option><option>Пятница</option></select></label><div id="lessons"></div></div></section>
+<section id="homework" class="view"><div class="row"><h2>📝 Домашние задания</h2><button id="addTaskBtn" class="hidden" onclick="addTask()">+ Добавить</button></div><p class="muted">Отмечай выполненные задания. Учитель может добавлять задания.</p><div class="card" id="taskList"></div><p id="taskProgress" class="muted"></p></section>
+<section id="grades" class="view"><h2>🏆 Электронный журнал</h2><p class="muted">Демонстрационные записи, не настоящие школьные оценки.</p><div class="card" id="gradeList"></div><div class="card" id="gradeAdd" class="hidden"><h3>Добавить оценку (демо)</h3><input id="gradeStudent" placeholder="Имя вымышленного ученика"><input id="gradeSubject" placeholder="Предмет"><select id="gradeValue"><option>5</option><option>4</option><option>3</option><option>2</option></select><button onclick="addGrade()">Сохранить оценку</button></div></section>
+<section id="tests" class="view"><h2>🧠 Тест по КНБКИ</h2><div class="card">
+<p><b>1. Что делает ответственный ученик?</b></p><label class="check"><input type="radio" name="q1" value="a"> Игнорирует задания</label><label class="check"><input type="radio" name="q1" value="b"> Выполняет обязанности и обещания</label><label class="check"><input type="radio" name="q1" value="c"> Всегда обвиняет других</label><hr>
+<p><b>2. Что делать, если допустил ошибку?</b></p><label class="check"><input type="radio" name="q2" value="a"> Признать и постараться исправить</label><label class="check"><input type="radio" name="q2" value="b"> Скрыть её</label><label class="check"><input type="radio" name="q2" value="c"> Перестать учиться</label><hr>
+<p><b>3. Что такое критическое мышление?</b></p><label class="check"><input type="radio" name="q3" value="a"> Верить всему подряд</label><label class="check"><input type="radio" name="q3" value="b"> Никогда не задавать вопросов</label><label class="check"><input type="radio" name="q3" value="c"> Проверять информацию и размышлять</label><br><button onclick="checkTest()">Проверить ответы</button> <button class="secondary" onclick="resetTest()">Сбросить</button><p id="testResult"></p></div></section>
+<section id="manage" class="view"><h2>🛠 Управление школой</h2><div class="card"><h3>Пользователи на этом устройстве</h3><div id="users"></div></div><div class="card"><h3>Школьное объявление</h3><input id="announcement" placeholder="Текст объявления"><button onclick="saveAnnouncement()">Опубликовать</button><p id="announcementView" class="muted"></p></div></section>
+</main></div>
+<footer>Портал dodik'z школы · демоверсия 2.0</footer>
 <script>
-const data={
-"Понедельник":[["08:30","Вирусоведение"],["09:25","Русский Ермак"],["10:30","Литературный Ермак"],["11:25","Бурмалдатика"],["12:20","Технологии Китайцев"]],
-"Вторник":[["08:30","Зверология Эпштейна"],["09:25","Технологии Китайцев"],["10:30","Меллстроматика"],["11:25","КНБКИ"],["12:20","Литературный Ермак"]],
-"Среда":[["08:30","Русский Ермак"],["09:25","Бурмалдатика"],["10:30","КНБКИ"],["11:25","Основы Безопасности и Спагетти Дилдака"],["12:20","Зверология Эпштейна"]],
-"Четверг":[["08:30","Меллстроматика"],["09:25","Вирусоведение"],["10:30","Технологии Китайцев"],["11:25","Литературный Ермак"],["12:20","Бурмалдатика"]],
-"Пятница":[["08:30","КНБКИ"],["09:25","Зверология Эпштейна"],["10:30","Русский Ермак"],["11:25","Основы Безопасности и Спагетти Дилдака"],["12:20","Меллстроматика"]]
-};
-
-function show(id,btn){
-document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');
-}
-
-function drawSchedule(){
-let day=document.getElementById('day').value;
-document.getElementById('lessons').innerHTML=data[day].map(x=>
-'<div class="lesson"><span class="tag">'+x[0]+'</span><br><b>'+x[1]+'</b></div>'
-).join('');
-}
-drawSchedule();
-
-const checks=document.querySelectorAll('#tasks input');
-function updateProgress(){
-let count=[...checks].filter(x=>x.checked).length;
-document.getElementById('progress').textContent='Выполнено: '+count+' из '+checks.length;
-}
-checks.forEach(x=>x.addEventListener('change',updateProgress));
-
-function checkTest(){
-let answers=['b','a','c'],score=0;
-answers.forEach((a,i)=>{
-let selected=document.querySelector('input[name="q'+(i+1)+'"]:checked');
-if(selected&&selected.value===a)score++;
-});
-document.getElementById('result').textContent='Твой результат: '+score+' из 3';
-}
-function resetTest(){
-document.querySelectorAll('#tests input').forEach(x=>x.checked=false);
-document.getElementById('result').textContent='';
-}
+const KEY='dodikz_demo_users_v2', DATA='dodikz_demo_data_v2', SESSION='dodikz_demo_session_v2';
+const schedule={
+'Понедельник':[['08:30','Вирусоведение'],['09:25','Русский Ермак'],['10:30','Литературный Ермак'],['11:25','Бурмалдатика'],['12:20','Технологии Китайцев']],
+'Вторник':[['08:30','Зверология Эпштейна'],['09:25','Технологии Китайцев'],['10:30','Меллстроматика'],['11:25','КНБКИ'],['12:20','Литературный Ермак']],
+'Среда':[['08:30','Русский Ермак'],['09:25','Бурмалдатика'],['10:30','КНБКИ'],['11:25','Основы Безопасности и Спагетти Дилдака'],['12:20','Зверология Эпштейна']],
+'Четверг':[['08:30','Меллстроматика'],['09:25','Вирусоведение'],['10:30','Технологии Китайцев'],['11:25','Литературный Ермак'],['12:20','Бурмалдатика']],
+'Пятница':[['08:30','КНБКИ'],['09:25','Зверология Эпштейна'],['10:30','Русский Ермак'],['11:25','Основы Безопасности и Спагетти Дилдака'],['12:20','Меллстроматика']]};
+let users=JSON.parse(localStorage.getItem(KEY)||'[]');
+let data=JSON.parse(localStorage.getItem(DATA)||'{"tasks":["Повторить тему по КНБКИ","Подготовить паспорт фантастического существа","Выполнить упражнения по Русскому Ермаку","Повторить правила безопасности"],"done":[],"grades":[{"student":"Демо-ученик","subject":"КНБКИ","value":5},{"student":"Демо-ученик","subject":"Русский Ермак","value":4},{"student":"Демо-ученик","subject":"Зверология Эпштейна","value":5}],"announcement":"Добро пожаловать в Малую Вкус!"}');
+let current=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(users));localStorage.setItem(DATA,JSON.stringify(data))}
+function toggleAuth(reg){document.getElementById('loginForm').classList.toggle('hidden',reg);document.getElementById('registerForm').classList.toggle('hidden',!reg);document.getElementById('authTitle').textContent=reg?'Регистрация':'Добро пожаловать!';document.getElementById('authMsg').textContent=''}
+function register(){let name=regName.value.trim(),login=regLogin.value.trim().toLowerCase(),pass=regPass.value,code=regCode.value.trim();if(!name||!login||pass.length<4){authMsg.textContent='Заполни поля. Пароль для демо — минимум 4 символа.';return}if(users.some(u=>u.login===login)){authMsg.textContent='Такой логин уже занят.';return}let roles=['student'];if(code==='MV-ADMIN-2026')roles=['admin','teacher'];else if(code==='MV-TEACHER-2026')roles=['teacher'];else if(code){authMsg.textContent='Код не распознан. Для ученика оставь поле пустым.';return}users.push({name,login,pass,roles});save();authMsg.textContent='Аккаунт создан! Теперь войди.';toggleAuth(false);loginName.value=login}
+function login(){let u=users.find(x=>x.login===loginName.value.trim().toLowerCase()&&x.pass===loginPass.value);if(!u){authMsg.textContent='Не удалось войти. Проверь логин и пароль.';return}current=u;localStorage.setItem(SESSION,u.login);start()}
+function start(){auth.classList.add('hidden');app.classList.remove('hidden');welcome.textContent='Привет, '+current.name+'!';roleText.textContent='Роль: '+current.roles.map(r=>({admin:'администратор',teacher:'учитель',student:'ученик'}[r])).join(' + ');let staff=current.roles.some(r=>r==='teacher'||r==='admin');manageTab.classList.toggle('hidden',!current.roles.includes('admin'));addTaskBtn.classList.toggle('hidden',!staff);gradeAdd.classList.toggle('hidden',!staff);drawSchedule();drawTasks();drawGrades();announcementView.textContent=data.announcement||'';if(current.roles.includes('admin'))drawUsers()}
+function logout(){current=null;localStorage.removeItem(SESSION);app.classList.add('hidden');auth.classList.remove('hidden');loginPass.value=''}
+function go(id,btn){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active')}
+function goById(id){go(id,document.querySelector('[data-view="'+id+'"]'))}
+function drawSchedule(){lessons.innerHTML=schedule[day.value].map(x=>'<div class="lesson"><span class="small">'+x[0]+'</span><br><b>'+x[1]+'</b></div>').join('')}
+function drawTasks(){taskList.innerHTML=data.tasks.map((t,i)=>'<label class="check"><input type="checkbox" '+(data.done.includes(i)?'checked':'')+' onchange="toggleTask('+i+')"><span>'+esc(t)+'</span></label>').join('');taskProgress.textContent='Выполнено: '+data.done.length+' из '+data.tasks.length}
+function toggleTask(i){data.done=data.done.includes(i)?data.done.filter(x=>x!==i):[...data.done,i];save();drawTasks()}
+function addTask(){let t=prompt('Новое домашнее задание:');if(t&&t.trim()){data.tasks.push(t.trim());save();drawTasks()}}
+function drawGrades(){gradeList.innerHTML=data.grades.map(g=>'<div class="item"><b>'+esc(g.student)+'</b> · '+esc(g.subject)+' <span class="pill">Оценка: '+esc(String(g.value))+'</span></div>').join('')||'Пока оценок нет.'}
+function addGrade(){if(!current.roles.some(r=>r==='teacher'||r==='admin'))return;let s=gradeStudent.value.trim(),sub=gradeSubject.value.trim();if(!s||!sub){alert('Укажи имя вымышленного ученика и предмет.');return}data.grades.push({student:s,subject:sub,value:gradeValue.value});save();drawGrades();gradeStudent.value='';gradeSubject.value=''}
+function checkTest(){let a=['b','a','c'],n=0;a.forEach((v,i)=>{let x=document.querySelector('input[name="q'+(i+1)+'"]:checked');if(x&&x.value===v)n++});testResult.textContent='Результат: '+n+' из 3'}
+function resetTest(){document.querySelectorAll('#tests input').forEach(x=>x.checked=false);testResult.textContent=''}
+function drawUsers(){usersDiv=document.getElementById('users');usersDiv.innerHTML=users.map(u=>'<div class="item">'+esc(u.name)+' · '+esc(u.login)+' <span class="pill">'+u.roles.join(' + ')+'</span></div>').join('')||'Пока нет пользователей.'}
+function saveAnnouncement(){if(!current.roles.includes('admin'))return;data.announcement=announcement.value.trim();save();announcementView.textContent=data.announcement}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let saved=localStorage.getItem(SESSION);if(saved){current=users.find(u=>u.login===saved)||null;if(current)start()}
 </script>
-</body>
-  </html>
-  
+</body></html>
