@@ -1,120 +1,185 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111522">
-<title>Портал dodik'z школы</title>
+<title>Малая Вкус — школьный портал</title>
 <style>
-:root{--bg:#10131e;--panel:#1a2030;--panel2:#222b40;--line:#303a50;--text:#f4f5fb;--muted:#aab3c8;--accent:#7968ee;--accent2:#a99cff;--good:#59c99a;--bad:#ff8585}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Arial,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:11px 15px;background:var(--accent);color:white;font-weight:650}
-button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#713d4b}
-input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#111827;color:var(--text);margin:5px 0 12px}
-header{padding:20px max(18px,calc((100% - 1050px)/2));background:#181e2c;border-bottom:1px solid var(--line)}
-header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:var(--muted)}
-main{max-width:1050px;margin:auto;padding:18px}
-nav{display:flex;gap:8px;overflow:auto;padding:12px max(18px,calc((100% - 1050px)/2));background:#181e2c}
-nav button{white-space:nowrap;background:var(--panel2)}nav button.active{background:var(--accent)}
-.view{display:none}.view.active{display:block}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-h2{font-size:22px;margin:8px 0}h3{margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
-.pill{display:inline-block;background:#302c57;color:#c9c1ff;border-radius:30px;padding:4px 9px;font-size:12px;margin:3px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.lesson,.item{padding:11px 0;border-bottom:1px solid var(--line)}.lesson:last-child,.item:last-child{border:0}
-label.check{display:flex;gap:10px;align-items:center;padding:9px 0}label.check input{width:auto;margin:0}
-.auth{max-width:480px;margin:35px auto}.auth .card{padding:22px}
-.hidden{display:none!important}.notice{border-left:3px solid var(--accent);padding:10px 12px;background:#20263a;border-radius:8px}
-footer{text-align:center;color:#7f8aa2;padding:25px;font-size:12px}
-hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+:root{--bg:#10131c;--panel:#1a2030;--panel2:#222b3e;--text:#f4f6fb;--muted:#aab4c8;--accent:#a78bfa;--line:#354057;--good:#63d6a2;--bad:#ff8b8b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#10131c,#17172a);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 16px 14px;max-width:1100px;margin:auto}h1{margin:0;font-size:clamp(25px,5vw,36px)}header p{margin:5px 0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:0 14px 40px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 8px 24px #0002}
+nav{display:flex;gap:8px;overflow-x:auto;padding:5px 0 12px}nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:650;white-space:nowrap;cursor:pointer}nav button.active,.primary{background:var(--accent);color:#171326;border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#111827;color:var(--text);font:inherit;margin:5px 0 12px}
+label{display:block;color:var(--muted);font-size:14px;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.muted{color:var(--muted)}.hidden{display:none!important}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .btn{flex:0 0 auto}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#302b4c;color:#d9ceff;font-size:12px}
+table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-size:13px}td input,td select{margin:0;min-width:75px;padding:8px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}.student-card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px}.student-card h3{margin:0 0 5px}.stat{font-size:26px;font-weight:800}.notice{background:#292444;border:1px solid #554b7d;padding:12px;border-radius:12px;color:#e5ddff}.danger{color:var(--bad)}.good{color:var(--good)}.small{font-size:13px}
+@media(max-width:600px){.panel{padding:13px}header{padding-top:17px}.row.stack-mobile{display:block}.row.stack-mobile>*{width:100%}}
 </style>
 </head>
 <body>
-<header><h1>🎓 Портал dodik'z школы</h1><p>Малая Вкус · школьная информационная система</p></header>
-<div id="auth" class="auth">
- <div class="card">
-  <h2 id="authTitle">Добро пожаловать!</h2>
-  <p class="muted" id="authHint">Войди или создай учебный аккаунт.</p>
-  <div id="loginForm">
-   <label>Логин<input id="loginName" autocomplete="username" placeholder="Например, dodik"></label>
-   <label>Пароль<input id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль"></label>
-   <button onclick="login()">Войти</button>
-   <button class="secondary" onclick="toggleAuth(true)">Создать аккаунт</button>
-  </div>
-  <div id="registerForm" class="hidden">
-   <label>Имя или ник<input id="regName" placeholder="Как тебя показывать в портале"></label>
-   <label>Логин<input id="regLogin" placeholder="Придумай логин"></label>
-   <label>Пароль<input id="regPass" type="password" placeholder="Не используй настоящий пароль от почты"></label>
-   <label>Код приглашения (необязательно)<input id="regCode" placeholder="Для ученика оставь пустым"></label>
-   <p class="small">Без кода создаётся ученический аккаунт. Демокоды для учителя и администратора указаны в инструкции под сайтом — это учебная демонстрация, не настоящая защита.</p>
-   <button onclick="register()">Зарегистрироваться</button>
-   <button class="secondary" onclick="toggleAuth(false)">Назад ко входу</button>
-  </div>
-  <p id="authMsg" class="small"></p>
- </div>
- <div class="notice small">Демонстрационный проект: аккаунты и данные сохраняются только в этом браузере на этом устройстве. Не используй настоящие пароли и личные данные.</div>
-</div>
-<div id="app" class="hidden">
-<nav id="nav">
- <button class="active" data-view="home" onclick="go('home',this)">Главная</button>
- <button data-view="schedule" onclick="go('schedule',this)">Расписание</button>
- <button data-view="homework" onclick="go('homework',this)">Домашка</button>
- <button data-view="grades" onclick="go('grades',this)">Журнал</button>
- <button data-view="tests" onclick="go('tests',this)">Тесты</button>
- <button data-view="manage" id="manageTab" class="hidden" onclick="go('manage',this)">Управление</button>
-</nav>
+<header>
+  <h1>🥟 Малая Вкус</h1>
+  <p>Школьный портал · электронный журнал</p>
+</header>
 <main>
-<section id="home" class="view active">
- <div class="row"><div><h2 id="welcome">Добро пожаловать!</h2><p class="muted" id="roleText"></p></div><button class="secondary" onclick="logout()">Выйти</button></div>
- <div class="grid">
-  <div class="card"><span class="pill">Учебная неделя</span><h3>📅 Расписание</h3><p class="muted">Пять дней и любимые предметы Малой Вкус.</p><button onclick="goById('schedule')">Открыть</button></div>
-  <div class="card"><span class="pill">Задания</span><h3>📝 Домашка</h3><p class="muted">Отмечай выполненное или добавляй задания, если ты учитель.</p><button onclick="goById('homework')">Открыть</button></div>
-  <div class="card"><span class="pill">Успеваемость</span><h3>🏆 Журнал</h3><p class="muted">Демо-оценки и учебные результаты.</p><button onclick="goById('grades')">Открыть</button></div>
-  <div class="card"><span class="pill">Проверка знаний</span><h3>🧠 Тесты</h3><p class="muted">Пройди тест по КНБКИ.</p><button onclick="goById('tests')">Открыть</button></div>
- </div>
- <div class="notice">Это шуточная школьная система. Все ученики и оценки в демонстрации вымышленные.</div>
+<section id="auth" class="panel">
+  <h2>Вход в портал</h2>
+  <p class="muted">Войди в демо-аккаунт или создай новый профиль.</p>
+  <div class="grid">
+    <div><label>Логин</label><input id="loginName" placeholder="Например, dodik"></div>
+    <div><label>Пароль</label><input id="loginPass" type="password" placeholder="Пароль"></div>
+  </div>
+  <div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button></div>
+  <div id="register" class="hidden">
+    <hr style="border-color:var(--line);margin:18px 0">
+    <h3>Новый аккаунт</h3>
+    <label>Имя или ник</label><input id="regName" placeholder="Как тебя показывать в журнале">
+    <label>Пароль (только для демонстрации)</label><input id="regPass" type="password">
+    <label>Роль</label><select id="regRole"><option value="student">Ученик</option><option value="teacher">Учитель</option><option value="admin">Администратор + учитель</option></select>
+    <label>Код для роли учителя/администратора</label><input id="regCode" placeholder="Для ученика не нужен">
+    <button class="btn primary" onclick="register()">Создать аккаунт</button>
+  </div>
+  <p class="small muted">Важно: это учебная демоверсия. Не используй настоящие пароли и личные данные.</p>
+  <div id="authMsg" class="danger"></div>
 </section>
-<section id="schedule" class="view"><h2>📅 Расписание</h2><div class="card"><label>День недели<select id="day" onchange="drawSchedule()"><option>Понедельник</option><option>Вторник</option><option>Среда</option><option>Четверг</option><option>Пятница</option></select></label><div id="lessons"></div></div></section>
-<section id="homework" class="view"><div class="row"><h2>📝 Домашние задания</h2><button id="addTaskBtn" class="hidden" onclick="addTask()">+ Добавить</button></div><p class="muted">Отмечай выполненные задания. Учитель может добавлять задания.</p><div class="card" id="taskList"></div><p id="taskProgress" class="muted"></p></section>
-<section id="grades" class="view"><h2>🏆 Электронный журнал</h2><p class="muted">Демонстрационные записи, не настоящие школьные оценки.</p><div class="card" id="gradeList"></div><div class="card" id="gradeAdd" class="hidden"><h3>Добавить оценку (демо)</h3><input id="gradeStudent" placeholder="Имя вымышленного ученика"><input id="gradeSubject" placeholder="Предмет"><select id="gradeValue"><option>5</option><option>4</option><option>3</option><option>2</option></select><button onclick="addGrade()">Сохранить оценку</button></div></section>
-<section id="tests" class="view"><h2>🧠 Тест по КНБКИ</h2><div class="card">
-<p><b>1. Что делает ответственный ученик?</b></p><label class="check"><input type="radio" name="q1" value="a"> Игнорирует задания</label><label class="check"><input type="radio" name="q1" value="b"> Выполняет обязанности и обещания</label><label class="check"><input type="radio" name="q1" value="c"> Всегда обвиняет других</label><hr>
-<p><b>2. Что делать, если допустил ошибку?</b></p><label class="check"><input type="radio" name="q2" value="a"> Признать и постараться исправить</label><label class="check"><input type="radio" name="q2" value="b"> Скрыть её</label><label class="check"><input type="radio" name="q2" value="c"> Перестать учиться</label><hr>
-<p><b>3. Что такое критическое мышление?</b></p><label class="check"><input type="radio" name="q3" value="a"> Верить всему подряд</label><label class="check"><input type="radio" name="q3" value="b"> Никогда не задавать вопросов</label><label class="check"><input type="radio" name="q3" value="c"> Проверять информацию и размышлять</label><br><button onclick="checkTest()">Проверить ответы</button> <button class="secondary" onclick="resetTest()">Сбросить</button><p id="testResult"></p></div></section>
-<section id="manage" class="view"><h2>🛠 Управление школой</h2><div class="card"><h3>Пользователи на этом устройстве</h3><div id="users"></div></div><div class="card"><h3>Школьное объявление</h3><input id="announcement" placeholder="Текст объявления"><button onclick="saveAnnouncement()">Опубликовать</button><p id="announcementView" class="muted"></p></div></section>
-</main></div>
-<footer>Портал dodik'z школы · демоверсия 2.0</footer>
+<section id="app" class="hidden">
+  <div class="panel row stack-mobile">
+    <div><b id="welcome"></b><div class="muted small" id="roleLabel"></div></div>
+    <button class="btn" onclick="logout()">Выйти</button>
+  </div>
+  <nav id="tabs">
+    <button class="active" data-tab="home" onclick="tab('home',this)">Главная</button>
+    <button data-tab="journal" onclick="tab('journal',this)">Журнал</button>
+    <button data-tab="students" onclick="tab('students',this)">Ученики</button>
+    <button data-tab="schedule" onclick="tab('schedule',this)">Расписание</button>
+    <button data-tab="homework" onclick="tab('homework',this)">Домашка</button>
+  </nav>
+  <section id="home" class="panel page">
+    <h2>Добро пожаловать!</h2><p>Теперь здесь живёт электронный журнал Малой Вкус.</p>
+    <div class="grid">
+      <div class="student-card"><div class="muted">Учеников в базе</div><div class="stat" id="statStudents">0</div></div>
+      <div class="student-card"><div class="muted">Записей об оценках</div><div class="stat" id="statGrades">0</div></div>
+      <div class="student-card"><div class="muted">Предметов</div><div class="stat">9</div></div>
+    </div>
+    <div class="notice" style="margin-top:14px">Журнал пока работает в режиме локальной демоверсии: изменения сохраняются только в этом браузере на этом устройстве.</div>
+  </section>
+  <section id="journal" class="panel page hidden">
+    <h2>📒 Электронный журнал</h2>
+    <p class="muted">Учитель может выбрать ученика, предмет и поставить оценку. Ученик видит только свои оценки.</p>
+    <div id="teacherControls">
+      <div class="grid">
+        <div><label>Ученик</label><select id="gradeStudent"></select></div>
+        <div><label>Предмет</label><select id="gradeSubject"></select></div>
+        <div><label>Оценка</label><select id="gradeValue"><option>5</option><option>4</option><option>3</option><option>2</option><option>Зачёт</option><option>Н</option></select></div>
+        <div><label>Дата</label><input type="date" id="gradeDate"></div>
+      </div>
+      <label>Комментарий (необязательно)</label><input id="gradeComment" placeholder="Например: самостоятельная работа">
+      <button class="btn primary" onclick="addGrade()">＋ Поставить оценку</button>
+      <p id="gradeMsg" class="small good"></p>
+    </div>
+    <div class="row" style="margin-top:15px"><h3 style="margin:5px 0">Оценки</h3><div id="journalFilterWrap"><select id="journalFilter" onchange="renderJournal()"><option value="all">Все ученики</option></select></div></div>
+    <div class="tablewrap"><table><thead><tr><th>Дата</th><th>Ученик</th><th>Предмет</th><th>Оценка</th><th>Комментарий</th><th id="deleteHead"> </th></tr></thead><tbody id="gradesTable"></tbody></table></div>
+    <p id="emptyGrades" class="muted">Пока оценок нет. Самое время поставить первую!</p>
+  </section>
+  <section id="students" class="panel page hidden">
+    <h2>👥 Ученики</h2>
+    <div id="studentAdmin">
+      <div class="row stack-mobile"><div><label>Имя нового ученика</label><input id="newStudent" placeholder="Имя или ник"></div><button class="btn primary" onclick="addStudent()">Добавить ученика</button></div>
+    </div>
+    <div id="studentsList" class="grid"></div>
+  </section>
+  <section id="schedule" class="panel page hidden">
+    <h2>🗓️ Расписание</h2>
+    <p class="muted">Еженедельное расписание Малой Вкус.</p>
+    <div class="tablewrap"><table><thead><tr><th>Время</th><th>Понедельник</th><th>Вторник</th><th>Среда</th><th>Четверг</th><th>Пятница</th></tr></thead><tbody id="scheduleBody"></tbody></table></div>
+  </section>
+  <section id="homework" class="panel page hidden">
+    <h2>📚 Домашние задания</h2>
+    <p class="muted">Пока оставили простой список-заготовку. Конструктор заданий добавим отдельным этапом.</p>
+    <div id="homeworkList"></div>
+  </section>
+</section>
+</main>
 <script>
-const KEY='dodikz_demo_users_v2', DATA='dodikz_demo_data_v2', SESSION='dodikz_demo_session_v2';
-const schedule={
-'Понедельник':[['08:30','Вирусоведение'],['09:25','Русский Ермак'],['10:30','Литературный Ермак'],['11:25','Бурмалдатика'],['12:20','Технологии Китайцев']],
-'Вторник':[['08:30','Зверология Эпштейна'],['09:25','Технологии Китайцев'],['10:30','Меллстроматика'],['11:25','КНБКИ'],['12:20','Литературный Ермак']],
-'Среда':[['08:30','Русский Ермак'],['09:25','Бурмалдатика'],['10:30','КНБКИ'],['11:25','Основы Безопасности и Спагетти Дилдака'],['12:20','Зверология Эпштейна']],
-'Четверг':[['08:30','Меллстроматика'],['09:25','Вирусоведение'],['10:30','Технологии Китайцев'],['11:25','Литературный Ермак'],['12:20','Бурмалдатика']],
-'Пятница':[['08:30','КНБКИ'],['09:25','Зверология Эпштейна'],['10:30','Русский Ермак'],['11:25','Основы Безопасности и Спагетти Дилдака'],['12:20','Меллстроматика']]};
-let users=JSON.parse(localStorage.getItem(KEY)||'[]');
-let data=JSON.parse(localStorage.getItem(DATA)||'{"tasks":["Повторить тему по КНБКИ","Подготовить паспорт фантастического существа","Выполнить упражнения по Русскому Ермаку","Повторить правила безопасности"],"done":[],"grades":[{"student":"Демо-ученик","subject":"КНБКИ","value":5},{"student":"Демо-ученик","subject":"Русский Ермак","value":4},{"student":"Демо-ученик","subject":"Зверология Эпштейна","value":5}],"announcement":"Добро пожаловать в Малую Вкус!"}');
+const subjects=["Вирусоведение","Зверология Эпштейна","Основы Безопасности и Спагетти Дилдака","Технологии Китайцев","Русский Ермак","Литературный Ермак","Меллстроматика","Бурмалдатика","КНБКИ"];
+const schedule=[
+["08:30","Вирусоведение","Зверология Эпштейна","Русский Ермак","Меллстроматика","КНБКИ"],
+["09:25","Русский Ермак","Технологии Китайцев","Бурмалдатика","Вирусоведение","Зверология Эпштейна"],
+["10:30","Литературный Ермак","Меллстроматика","КНБКИ","Технологии Китайцев","Русский Ермак"],
+["11:25","Бурмалдатика","КНБКИ","Основы Безопасности и Спагетти Дилдака","Литературный Ермак","Основы Безопасности и Спагетти Дилдака"],
+["12:20","Технологии Китайцев","Литературный Ермак","Зверология Эпштейна","Бурмалдатика","Меллстроматика"]
+];
+let db=JSON.parse(localStorage.getItem("mv_portal_v3")||"null")||{users:[{name:"Ученик",pass:"1234",role:"student"},{name:"Учитель",pass:"1234",role:"teacher"},{name:"Админ",pass:"1234",role:"admin"}],grades:[],homework:[]};
 let current=null;
-function save(){localStorage.setItem(KEY,JSON.stringify(users));localStorage.setItem(DATA,JSON.stringify(data))}
-function toggleAuth(reg){document.getElementById('loginForm').classList.toggle('hidden',reg);document.getElementById('registerForm').classList.toggle('hidden',!reg);document.getElementById('authTitle').textContent=reg?'Регистрация':'Добро пожаловать!';document.getElementById('authMsg').textContent=''}
-function register(){let name=regName.value.trim(),login=regLogin.value.trim().toLowerCase(),pass=regPass.value,code=regCode.value.trim();if(!name||!login||pass.length<4){authMsg.textContent='Заполни поля. Пароль для демо — минимум 4 символа.';return}if(users.some(u=>u.login===login)){authMsg.textContent='Такой логин уже занят.';return}let roles=['student'];if(code==='MV-ADMIN-2026')roles=['admin','teacher'];else if(code==='MV-TEACHER-2026')roles=['teacher'];else if(code){authMsg.textContent='Код не распознан. Для ученика оставь поле пустым.';return}users.push({name,login,pass,roles});save();authMsg.textContent='Аккаунт создан! Теперь войди.';toggleAuth(false);loginName.value=login}
-function login(){let u=users.find(x=>x.login===loginName.value.trim().toLowerCase()&&x.pass===loginPass.value);if(!u){authMsg.textContent='Не удалось войти. Проверь логин и пароль.';return}current=u;localStorage.setItem(SESSION,u.login);start()}
-function start(){auth.classList.add('hidden');app.classList.remove('hidden');welcome.textContent='Привет, '+current.name+'!';roleText.textContent='Роль: '+current.roles.map(r=>({admin:'администратор',teacher:'учитель',student:'ученик'}[r])).join(' + ');let staff=current.roles.some(r=>r==='teacher'||r==='admin');manageTab.classList.toggle('hidden',!current.roles.includes('admin'));addTaskBtn.classList.toggle('hidden',!staff);gradeAdd.classList.toggle('hidden',!staff);drawSchedule();drawTasks();drawGrades();announcementView.textContent=data.announcement||'';if(current.roles.includes('admin'))drawUsers()}
-function logout(){current=null;localStorage.removeItem(SESSION);app.classList.add('hidden');auth.classList.remove('hidden');loginPass.value=''}
-function go(id,btn){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active')}
-function goById(id){go(id,document.querySelector('[data-view="'+id+'"]'))}
-function drawSchedule(){lessons.innerHTML=schedule[day.value].map(x=>'<div class="lesson"><span class="small">'+x[0]+'</span><br><b>'+x[1]+'</b></div>').join('')}
-function drawTasks(){taskList.innerHTML=data.tasks.map((t,i)=>'<label class="check"><input type="checkbox" '+(data.done.includes(i)?'checked':'')+' onchange="toggleTask('+i+')"><span>'+esc(t)+'</span></label>').join('');taskProgress.textContent='Выполнено: '+data.done.length+' из '+data.tasks.length}
-function toggleTask(i){data.done=data.done.includes(i)?data.done.filter(x=>x!==i):[...data.done,i];save();drawTasks()}
-function addTask(){let t=prompt('Новое домашнее задание:');if(t&&t.trim()){data.tasks.push(t.trim());save();drawTasks()}}
-function drawGrades(){gradeList.innerHTML=data.grades.map(g=>'<div class="item"><b>'+esc(g.student)+'</b> · '+esc(g.subject)+' <span class="pill">Оценка: '+esc(String(g.value))+'</span></div>').join('')||'Пока оценок нет.'}
-function addGrade(){if(!current.roles.some(r=>r==='teacher'||r==='admin'))return;let s=gradeStudent.value.trim(),sub=gradeSubject.value.trim();if(!s||!sub){alert('Укажи имя вымышленного ученика и предмет.');return}data.grades.push({student:s,subject:sub,value:gradeValue.value});save();drawGrades();gradeStudent.value='';gradeSubject.value=''}
-function checkTest(){let a=['b','a','c'],n=0;a.forEach((v,i)=>{let x=document.querySelector('input[name="q'+(i+1)+'"]:checked');if(x&&x.value===v)n++});testResult.textContent='Результат: '+n+' из 3'}
-function resetTest(){document.querySelectorAll('#tests input').forEach(x=>x.checked=false);testResult.textContent=''}
-function drawUsers(){usersDiv=document.getElementById('users');usersDiv.innerHTML=users.map(u=>'<div class="item">'+esc(u.name)+' · '+esc(u.login)+' <span class="pill">'+u.roles.join(' + ')+'</span></div>').join('')||'Пока нет пользователей.'}
-function saveAnnouncement(){if(!current.roles.includes('admin'))return;data.announcement=announcement.value.trim();save();announcementView.textContent=data.announcement}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let saved=localStorage.getItem(SESSION);if(saved){current=users.find(u=>u.login===saved)||null;if(current)start()}
+function save(){localStorage.setItem("mv_portal_v3",JSON.stringify(db))}
+function isTeacher(){return current&&["teacher","admin"].includes(current.role)}
+function showRegister(){document.getElementById("register").classList.toggle("hidden")}
+function login(){
+ const n=document.getElementById("loginName").value.trim(),p=document.getElementById("loginPass").value;
+ const u=db.users.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.pass===p);
+ if(!u){document.getElementById("authMsg").textContent="Не получилось войти. Проверь логин и пароль.";return}
+ current=u;startApp();
+}
+function register(){
+ const n=document.getElementById("regName").value.trim(),p=document.getElementById("regPass").value,r=document.getElementById("regRole").value,c=document.getElementById("regCode").value.trim();
+ if(!n||!p){alert("Заполни имя и пароль.");return}
+ if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой логин уже есть.");return}
+ if(r==="teacher"&&c!=="MV-TEACHER-2026"){alert("Неверный код учителя.");return}
+ if(r==="admin"&&c!=="MV-ADMIN-2026"){alert("Неверный код администратора.");return}
+ const u={name:n,pass:p,role:r};db.users.push(u);if(r==="student")db.grades=db.grades||[];save();current=u;startApp();
+}
+function startApp(){
+ document.getElementById("auth").classList.add("hidden");document.getElementById("app").classList.remove("hidden");
+ document.getElementById("welcome").textContent="Привет, "+current.name+"!";
+ document.getElementById("roleLabel").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];
+ document.getElementById("teacherControls").classList.toggle("hidden",!isTeacher());
+ document.getElementById("studentAdmin").classList.toggle("hidden",!isTeacher());
+ document.getElementById("journalFilterWrap").classList.toggle("hidden",!isTeacher());
+ document.getElementById("deleteHead").textContent=isTeacher()?"Действие":"";
+ document.getElementById("gradeDate").value=new Date().toISOString().slice(0,10);
+ fillSelects();renderAll();tab("home",document.querySelector('nav button[data-tab="home"]'));
+}
+function logout(){current=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
+function tab(id,btn){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active")}
+function students(){return db.users.filter(x=>x.role==="student")}
+function fillSelects(){
+ const opts=students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
+ document.getElementById("gradeStudent").innerHTML=opts||'<option value="">Нет учеников</option>';
+ document.getElementById("gradeSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");
+ document.getElementById("journalFilter").innerHTML='<option value="all">Все ученики</option>'+students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");
+}
+function addStudent(){
+ const n=document.getElementById("newStudent").value.trim();if(!n)return;
+ if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой пользователь уже есть.");return}
+ db.users.push({name:n,pass:"welcome123",role:"student"});save();document.getElementById("newStudent").value="";fillSelects();renderAll();
+}
+function addGrade(){
+ if(!isTeacher())return;
+ const student=document.getElementById("gradeStudent").value;if(!student){alert("Сначала добавь ученика.");return}
+ db.grades.push({id:Date.now(),student,subject:document.getElementById("gradeSubject").value,value:document.getElementById("gradeValue").value,date:document.getElementById("gradeDate").value||new Date().toISOString().slice(0,10),comment:document.getElementById("gradeComment").value.trim()});
+ save();document.getElementById("gradeComment").value="";document.getElementById("gradeMsg").textContent="Оценка добавлена!";renderAll();
+}
+function delGrade(id){if(!isTeacher())return;if(confirm("Удалить эту запись?")){db.grades=db.grades.filter(x=>x.id!==id);save();renderAll()}}
+function renderJournal(){
+ const filter=isTeacher()?document.getElementById("journalFilter").value:current.name;
+ const list=db.grades.filter(g=>filter==="all"||g.student===filter).sort((a,b)=>b.date.localeCompare(a.date));
+ document.getElementById("gradesTable").innerHTML=list.map(g=>`<tr><td>${esc(g.date)}</td><td>${esc(g.student)}</td><td>${esc(g.subject)}</td><td><b>${esc(g.value)}</b></td><td>${esc(g.comment||"—")}</td><td>${isTeacher()?`<button class="btn" onclick="delGrade(${g.id})">Удалить</button>`:""}</td></tr>`).join("");
+ document.getElementById("emptyGrades").classList.toggle("hidden",list.length>0);
+}
+function renderStudents(){
+ document.getElementById("studentsList").innerHTML=students().map(s=>{
+ const gs=db.grades.filter(g=>g.student===s.name),numeric=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=numeric.length?(numeric.reduce((a,b)=>a+b,0)/numeric.length).toFixed(2):"—";
+ return `<div class="student-card"><h3>${esc(s.name)}</h3><span class="pill">Ученик</span><p class="muted small">Оценок: ${gs.length}</p><div>Средний балл: <b>${avg}</b></div></div>`
+ }).join("")||'<p class="muted">Пока учеников нет. Добавь первого через форму выше.</p>';
+}
+function renderAll(){
+ fillSelects();renderJournal();renderStudents();
+ document.getElementById("statStudents").textContent=students().length;document.getElementById("statGrades").textContent=db.grades.length;
+ document.getElementById("scheduleBody").innerHTML=schedule.map(r=>`<tr>${r.map((v,i)=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("");
+ document.getElementById("homeworkList").innerHTML='<div class="student-card">Домашние задания и отметки выполнения подключим следующим обновлением.</div>';
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+save();
 </script>
 </body></html>
