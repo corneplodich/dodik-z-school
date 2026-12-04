@@ -20,16 +20,15 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <header><h1>🏫 Школа имени А. К. Выставкина и И. А. Груздева</h1><p>Электронный школьный портал · «Малая Вкус»</p></header>
 <main>
 <section id="auth" class="panel">
-<h2>Вход в портал</h2><p class="muted">Войди в демо-аккаунт или создай новый профиль.</p>
-<div class="grid"><div><label>Логин</label><input id="loginName" placeholder="Например, dodik"></div><div><label>Пароль</label><input id="loginPass" type="password" placeholder="Пароль"></div></div>
+<h2>Вход в портал</h2><p class="muted">Войди в свой аккаунт или создай новый. Для регистрации нужна электронная почта.</p>
+<div class="grid"><div><label>Электронная почта</label><input id="loginName" type="email" autocomplete="email" placeholder="name@example.com"></div><div><label>Пароль</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль"></div></div>
 <div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button></div>
 <div id="register" class="hidden"><hr style="border-color:var(--line);margin:18px 0"><h3>Новый аккаунт</h3>
-<label>Имя или ник</label><input id="regName" placeholder="Как тебя показывать в школе">
-<label>Пароль (только для демонстрации)</label><input id="regPass" type="password">
-<label>Роль</label><select id="regRole"><option value="student">Ученик</option><option value="teacher">Учитель</option><option value="admin">Администратор + учитель</option></select>
-<label>Код для роли учителя/администратора</label><input id="regCode" placeholder="Для ученика не нужен">
-<button class="btn primary" onclick="register()">Создать аккаунт</button></div>
-<p class="small muted">Демо-версия: не используй настоящие пароли и личные данные.</p><div id="authMsg" class="danger"></div>
+<label>Имя или ник</label><input id="regName" maxlength="32" placeholder="Как тебя показывать в школе">
+<label>Электронная почта</label><input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com">
+<label>Пароль (не менее 8 символов)</label><input id="regPass" type="password" autocomplete="new-password">
+<button class="btn primary" onclick="register()">Создать аккаунт ученика</button></div>
+<p class="small muted">Новая регистрация создаёт только аккаунт ученика. Роли учителя и администратора назначаются отдельно администратором в базе данных.</p><div id="authMsg" class="danger"></div>
 </section>
 <section id="app" class="hidden">
 <div class="panel row stack-mobile"><div><b id="welcome"></b><div class="muted small" id="roleLabel"></div></div><button class="btn" onclick="logout()">Выйти</button></div>
@@ -45,7 +44,7 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
  <button data-tab="notifications" onclick="tab('notifications',this)">Уведомления <span id="unreadBadge"></span></button>
  <button data-tab="statistics" onclick="tab('statistics',this)">Статистика</button>
 </nav>
-<section id="home" class="panel page"><h2>Добро пожаловать!</h2><p>Цифровой дом нашей школы.</p>
+<section id="home" class="panel page"><h2>Добро пожаловать!</h2><p>Цифровой дом нашей школы.</p><div class="notice">Вход и профили подключены к Supabase. Оценки, домашка, посещаемость и календарь пока ещё локальные — подключим их следующим этапом.</div>
 <div class="grid"><div class="student-card"><div class="muted">Учеников в базе</div><div class="stat" id="statStudents">0</div></div><div class="student-card"><div class="muted">Записей об оценках</div><div class="stat" id="statGrades">0</div></div><div class="student-card"><div class="muted">Активных заданий</div><div class="stat" id="statTasks">0</div></div></div>
 <div class="notice" style="margin-top:14px">Портал пока работает как локальная демоверсия: изменения сохраняются только в этом браузере на этом устройстве.</div></section>
 <section id="profile" class="panel page hidden"><h2>👤 Мой профиль</h2><div class="profile-head"><div class="avatar" id="profileAvatar">🙂</div><div><h2 id="profileDisplayName"></h2><span class="pill" id="profileRole"></span><p class="muted small">Твой личный профиль в школьном портале</p></div></div>
@@ -94,19 +93,44 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <section id="statistics" class="panel page hidden"><h2>📊 Статистика класса</h2><p class="muted">Общая картина успеваемости и посещаемости.</p>
 <div id="classStats" class="grid"></div><h3 style="margin-top:20px">Успеваемость учеников</h3><div id="studentStats" class="task-list"></div></section>
 </section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://arrffxipzfvqpvvumtcq.supabase.co";
+const SUPABASE_KEY="sb_publishable_5g34RHzBGok-8ow5Kqfw8g_WP7JdN3G";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const subjects=["Вирусоведение","Зверология Эпштейна","Основы Безопасности и Спагетти Дилдака","Технологии Китайцев","Русский Ермак","Литературный Ермак","Меллстроматика","Бурмалдатика","КНБКИ"];
 const schedule=[["08:30","Вирусоведение","Зверология Эпштейна","Русский Ермак","Меллстроматика","КНБКИ"],["09:25","Русский Ермак","Технологии Китайцев","Бурмалдатика","Вирусоведение","Зверология Эпштейна"],["10:30","Литературный Ермак","Меллстроматика","КНБКИ","Технологии Китайцев","Русский Ермак"],["11:25","Бурмалдатика","КНБКИ","Основы Безопасности и Спагетти Дилдака","Литературный Ермак","Основы Безопасности и Спагетти Дилдака"],["12:20","Технологии Китайцев","Литературный Ермак","Зверология Эпштейна","Бурмалдатика","Меллстроматика"]];
-let db=JSON.parse(localStorage.getItem("mv_portal_v3")||"null")||{users:[{name:"Ученик",pass:"1234",role:"student",avatar:"🙂"},{name:"Учитель",pass:"1234",role:"teacher",avatar:"🤓"},{name:"Админ",pass:"1234",role:"admin",avatar:"⭐"}],grades:[],homework:[]};
+let db=JSON.parse(localStorage.getItem("mv_portal_v3")||"null")||{users:[],grades:[],homework:[]};
 db.users.forEach(u=>{if(!u.avatar)u.avatar=u.role==="teacher"?"🤓":"🙂"});db.grades=db.grades||[];db.homework=db.homework||[];db.attendance=db.attendance||{};db.events=db.events||[];db.notifications=db.notifications||[];
 let current=null;
 function save(){localStorage.setItem("mv_portal_v3",JSON.stringify(db))}
 function isTeacher(){return current&&["teacher","admin"].includes(current.role)}
 function showRegister(){document.getElementById("register").classList.toggle("hidden")}
-function login(){const n=document.getElementById("loginName").value.trim(),p=document.getElementById("loginPass").value;const u=db.users.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.pass===p);if(!u){document.getElementById("authMsg").textContent="Не получилось войти. Проверь логин и пароль.";return}current=u;startApp()}
-function register(){const n=document.getElementById("regName").value.trim(),p=document.getElementById("regPass").value,r=document.getElementById("regRole").value,c=document.getElementById("regCode").value.trim();if(!n||!p){alert("Заполни имя и пароль.");return}if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой логин уже есть.");return}if(r==="teacher"&&c!=="MV-TEACHER-2026"){alert("Неверный код учителя.");return}if(r==="admin"&&c!=="MV-ADMIN-2026"){alert("Неверный код администратора.");return}const u={name:n,pass:p,role:r,avatar:"🙂"};db.users.push(u);save();current=u;startApp()}
-function startApp(){document.getElementById("auth").classList.add("hidden");document.getElementById("app").classList.remove("hidden");document.getElementById("welcome").textContent=current.avatar+" "+current.name+"!";document.getElementById("roleLabel").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];document.getElementById("teacherControls").classList.toggle("hidden",!isTeacher());document.getElementById("studentAdmin").classList.toggle("hidden",!isTeacher());document.getElementById("journalFilterWrap").classList.toggle("hidden",!isTeacher());document.getElementById("homeworkTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("attendanceTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("calendarTeacher").classList.toggle("hidden",!isTeacher());document.getElementById("attendanceStudent").classList.toggle("hidden",isTeacher());document.getElementById("attendanceDate").value=new Date().toISOString().slice(0,10);document.getElementById("deleteHead").textContent=isTeacher()?"Действие":"";document.getElementById("gradeDate").value=new Date().toISOString().slice(0,10);fillSelects();renderAll();renderProfile();updateUnreadBadge();tab("home",document.querySelector('nav button[data-tab="home"]'))}
-function logout(){current=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
+async function login(){
+ const email=document.getElementById("loginName").value.trim(),password=document.getElementById("loginPass").value;
+ const msg=document.getElementById("authMsg");msg.textContent="Входим...";
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){msg.textContent="Не удалось войти: "+error.message;return}
+ await loadCloudProfile(data.user);
+}
+async function register(){
+ const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim(),password=document.getElementById("regPass").value;
+ const msg=document.getElementById("authMsg");
+ if(!name||!email||password.length<8){msg.textContent="Укажи имя, почту и пароль не короче 8 символов.";return}
+ msg.textContent="Создаём аккаунт ученика...";
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});
+ if(error){msg.textContent="Ошибка регистрации: "+error.message;return}
+ if(data.session){await loadCloudProfile(data.user)}else{msg.textContent="Аккаунт создан! Проверь почту и подтверди адрес, затем войди."}
+}
+async function loadCloudProfile(user){
+ const msg=document.getElementById("authMsg");
+ const {data,error}=await supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).single();
+ if(error||!data){msg.textContent="Аккаунт вошёл, но профиль не загрузился. Проверь SQL-триггер profiles.";return}
+ current={id:user.id,name:data.display_name,role:data.role,avatar:"🙂",email:user.email};
+ const i=db.users.findIndex(x=>x.id===current.id);if(i>=0)db.users[i]=current;else db.users.push(current);
+ startApp();msg.textContent="";
+}
+async function logout(){await supabaseClient.auth.signOut();current=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
 function tab(id,btn){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");if(id==="homework")renderHomework();if(id==="attendance")renderAttendance();if(id==="calendar")renderCalendar();if(id==="notifications")renderNotifications();if(id==="statistics")renderStatistics()}
 function students(){return db.users.filter(x=>x.role==="student")}
 function fillSelects(){const opts=students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");document.getElementById("gradeStudent").innerHTML=opts||'<option value="">Нет учеников</option>';document.getElementById("gradeSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("taskSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("journalFilter").innerHTML='<option value="all">Все ученики</option>'+students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("")}
@@ -195,4 +219,5 @@ function renderStatistics(){
 function renderAll(){fillSelects();renderJournal();renderStudents();document.getElementById("statStudents").textContent=students().length;document.getElementById("statGrades").textContent=db.grades.length;document.getElementById("statTasks").textContent=db.homework.length;updateUnreadBadge();document.getElementById("scheduleBody").innerHTML=schedule.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 save();
+(async()=>{const {data}=await supabaseClient.auth.getSession();if(data.session)await loadCloudProfile(data.session.user)})();
 </script></body></html>
