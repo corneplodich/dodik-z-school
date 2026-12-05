@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Малая Вкус 6.4 — Школа имени А. К. Выставкина и И. А. Груздева</title>
+<title>Малая Вкус 6.0 — Школа имени А. К. Выставкина и И. А. Груздева</title>
 <style>
 :root{--bg:#10131c;--panel:#1a2030;--panel2:#222b3e;--text:#f4f6fb;--muted:#aab4c8;--accent:#a78bfa;--line:#354057;--good:#63d6a2;--bad:#ff8b8b;--warn:#ffd27a}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#10131c,#17172a);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -105,7 +105,6 @@ let db=JSON.parse(localStorage.getItem("mv_portal_v3")||"null")||{users:[],grade
 db.users.forEach(u=>{if(!u.avatar)u.avatar=u.role==="teacher"?"🤓":"🙂"});db.grades=db.grades||[];db.homework=db.homework||[];db.attendance=db.attendance||{};db.events=db.events||[];db.notifications=db.notifications||[];
 let current=null;
 let loginBusy=false;
-let cloudLoading=false;
 function save(){localStorage.setItem("mv_portal_v3",JSON.stringify(db))}
 function isTeacher(){return current&&["teacher","admin"].includes(current.role)}
 function showRegister(){document.getElementById("register").classList.toggle("hidden")}
@@ -169,13 +168,11 @@ async function register(){
  if(error){msg.textContent="Ошибка регистрации: "+error.message;return}
  if(data.session){await loadCloudProfile(data.user)}else{msg.textContent="Аккаунт создан! Проверь почту и подтверди адрес, затем войди."}
 }
-
-function cloudError(error,where){
- if(error){console.error(where,error);throw new Error(where+": "+(error.message||String(error)))}
-}
-async function loadCloudData(){
- const teacher=isTeacher();
- const queries=await Promise.all([
-  supabaseClient.from("profiles").select("id,display_name,role"),
-  supabaseClient.from("grades").select("id,student_id,subject,grade,comment,grade_date,teacher_id"),
-  supabaseClient.from("homework").select("id,title,description,subject,due_date,author_id
+async function loadCloudProfile(user){
+ const msg=document.getElementById("authMsg");
+ msg.textContent="Загружаем профиль из базы…";
+ try{
+  const {data,error}=await withTimeout(supabaseClient.from("profiles").select("id,display_name,role").eq("id",user.id).single(),15000,"Загрузка профиля");
+  if(error){msg.textContent="Вход выполнен, но профиль не загрузился: "+error.message;return}
+  if(!data){msg.textContent="Вход выполнен, но строка профиля не найдена в public.profiles.";return}
+  current={id:user.id
