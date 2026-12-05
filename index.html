@@ -118,7 +118,7 @@ async function register(){
  const msg=document.getElementById("authMsg");
  if(!name||!email||password.length<8){msg.textContent="Укажи имя, почту и пароль не короче 8 символов.";return}
  msg.textContent="Создаём аккаунт ученика...";
- const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:"https://corneplodich.github.io/dodik-z-school/"}});
  if(error){msg.textContent="Ошибка регистрации: "+error.message;return}
  if(data.session){await loadCloudProfile(data.user)}else{msg.textContent="Аккаунт создан! Проверь почту и подтверди адрес, затем войди."}
 }
