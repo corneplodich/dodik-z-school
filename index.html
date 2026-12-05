@@ -22,7 +22,8 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <section id="auth" class="panel">
 <h2>Вход в портал</h2><p class="muted">Войди в свой аккаунт или создай новый. Для регистрации нужна электронная почта.</p>
 <div class="grid"><div><label>Электронная почта</label><input id="loginName" type="email" autocomplete="email" placeholder="name@example.com"></div><div><label>Пароль</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль"></div></div>
-<div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button></div>
+<div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button><button class="btn" onclick="sendPasswordReset()">Забыли пароль?</button></div>
+<div id="passwordRecovery" class="hidden"><hr style="border-color:var(--line);margin:18px 0"><h3>🔐 Новый пароль</h3><p class="muted small">Открой эту форму после перехода по ссылке из письма восстановления.</p><label>Новый пароль (не менее 8 символов)</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Новый пароль"><button class="btn primary" onclick="saveNewPassword()">Сохранить новый пароль</button></div>
 <div id="register" class="hidden"><hr style="border-color:var(--line);margin:18px 0"><h3>Новый аккаунт</h3>
 <label>Имя или ник</label><input id="regName" maxlength="32" placeholder="Как тебя показывать в школе">
 <label>Электронная почта</label><input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com">
@@ -113,6 +114,32 @@ async function login(){
  if(error){msg.textContent="Не удалось войти: "+error.message;return}
  await loadCloudProfile(data.user);
 }
+async function sendPasswordReset(){
+ const email=document.getElementById("loginName").value.trim(),msg=document.getElementById("authMsg");
+ if(!email){msg.textContent="Сначала введи свою почту в поле выше.";return}
+ msg.textContent="Отправляем письмо для восстановления...";
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://corneplodich.github.io/dodik-z-school/"});
+ msg.textContent=error?"Не удалось отправить письмо: "+error.message:"Если аккаунт существует, письмо для восстановления отправлено. Проверь входящие и спам.";
+}
+async function saveNewPassword(){
+ const password=document.getElementById("newPassword").value,msg=document.getElementById("authMsg");
+ if(password.length<8){msg.textContent="Новый пароль должен содержать не менее 8 символов.";return}
+ msg.textContent="Сохраняем новый пароль...";
+ const {error}=await supabaseClient.auth.updateUser({password});
+ if(error){msg.textContent="Не удалось сменить пароль: "+error.message;return}
+ document.getElementById("passwordRecovery").classList.add("hidden");
+ document.getElementById("newPassword").value="";
+ msg.textContent="Пароль успешно изменён! Теперь можно войти с новым паролем.";
+}
+supabaseClient.auth.onAuthStateChange(async(event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+   document.getElementById("auth").classList.remove("hidden");
+   document.getElementById("app").classList.add("hidden");
+   document.getElementById("passwordRecovery").classList.remove("hidden");
+   document.getElementById("register").classList.add("hidden");
+   document.getElementById("authMsg").textContent="Ссылка восстановления принята. Придумай новый пароль ниже.";
+ }
+});
 async function register(){
  const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim(),password=document.getElementById("regPass").value;
  const msg=document.getElementById("authMsg");
