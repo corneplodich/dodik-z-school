@@ -22,13 +22,14 @@ table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;
 <section id="auth" class="panel">
 <h2>Вход в портал</h2><p class="muted">Войди в свой аккаунт или создай новый. Для регистрации нужна электронная почта.</p>
 <div class="grid"><div><label>Электронная почта</label><input id="loginName" type="email" autocomplete="email" placeholder="name@example.com"></div><div><label>Пароль</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Пароль"></div></div>
-<div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button></div>
+<div class="row"><button class="btn primary" onclick="login()">Войти</button><button class="btn" onclick="showRegister()">Регистрация</button><button class="btn" onclick="sendPasswordReset()">Забыли пароль?</button></div>
+<div id="passwordRecovery" class="hidden"><hr style="border-color:var(--line);margin:18px 0"><h3>🔐 Новый пароль</h3><p class="muted small">Открой эту форму после перехода по ссылке из письма восстановления.</p><label>Новый пароль (не менее 8 символов)</label><input id="newPassword" type="password" autocomplete="new-password" placeholder="Новый пароль"><button class="btn primary" onclick="saveNewPassword()">Сохранить новый пароль</button></div>
 <div id="register" class="hidden"><hr style="border-color:var(--line);margin:18px 0"><h3>Новый аккаунт</h3>
 <label>Имя или ник</label><input id="regName" maxlength="32" placeholder="Как тебя показывать в школе">
 <label>Электронная почта</label><input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com">
 <label>Пароль (не менее 8 символов)</label><input id="regPass" type="password" autocomplete="new-password">
 <button class="btn primary" onclick="register()">Создать аккаунт ученика</button></div>
-<p class="small muted">Новая регистрация создаёт только аккаунт ученика. Роли учителя и администратора назначаются отдельно администратором в базе данных.</p><div id="authMsg" class="danger"></div>
+<p class="small muted">Новая регистрация создаёт только аккаунт ученика. Роли учителя и администратора назначаются отдельно администратором в базе данных.</p><div id="authMsg" class="danger" role="status" aria-live="polite" style="min-height:1.5em;margin-top:12px"></div>
 </section>
 <section id="app" class="hidden">
 <div class="panel row stack-mobile"><div><b id="welcome"></b><div class="muted small" id="roleLabel"></div></div><button class="btn" onclick="logout()">Выйти</button></div>
@@ -115,23 +116,55 @@ async function login(){
  if(loginBusy)return;
  const email=document.getElementById("loginName").value.trim(),password=document.getElementById("loginPass").value;
  const msg=document.getElementById("authMsg");
+ msg.textContent="Входим...";
  if(!email||!password){msg.textContent="Введи электронную почту и пароль.";return}
- loginBusy=true;msg.textContent="Проверяем почту и пароль…";
+ loginBusy=true;
  try{
   const {data,error}=await withTimeout(supabaseClient.auth.signInWithPassword({email,password}),15000,"Вход в Supabase");
   if(error){msg.textContent="Не удалось войти: "+error.message;return}
   if(!data||!data.user){msg.textContent="Supabase не вернул данные аккаунта. Попробуй войти ещё раз.";return}
-  msg.textContent="Пароль принят. Загружаем профиль…";
+  msg.textContent="Входим... Профиль загружается.";
   await loadCloudProfile(data.user);
  }catch(e){msg.textContent="Ошибка входа: "+(e?.message||String(e));}
  finally{loginBusy=false;}
 }
+async function sendPasswordReset(){
+ const email=document.getElementById("loginName").value.trim(),msg=document.getElementById("authMsg");
+ if(!email){msg.textContent="Сначала введи свою почту в поле выше.";return}
+ msg.textContent="Отправляем письмо для восстановления...";
+ try{
+  const {error}=await withTimeout(supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://corneplodich.github.io/dodik-z-school/"}),15000,"Отправка письма");
+  msg.textContent=error?"Не удалось отправить письмо: "+error.message:"Если аккаунт существует, письмо для восстановления отправлено. Проверь входящие и спам.";
+ }catch(e){msg.textContent="Ошибка отправки письма: "+(e?.message||String(e));}
+}
+async function saveNewPassword(){
+ const password=document.getElementById("newPassword").value,msg=document.getElementById("authMsg");
+ if(password.length<8){msg.textContent="Новый пароль должен содержать не менее 8 символов.";return}
+ msg.textContent="Сохраняем новый пароль...";
+ try{
+  const {error}=await withTimeout(supabaseClient.auth.updateUser({password}),15000,"Смена пароля");
+  if(error){msg.textContent="Не удалось сменить пароль: "+error.message;return}
+  document.getElementById("passwordRecovery").classList.add("hidden");
+  document.getElementById("newPassword").value="";
+  msg.textContent="Пароль успешно изменён! Теперь можно войти с новым паролем.";
+ }catch(e){msg.textContent="Ошибка смены пароля: "+(e?.message||String(e));}
+}
+supabaseClient.auth.onAuthStateChange(async(event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("auth").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("passwordRecovery").classList.remove("hidden");
+  document.getElementById("register").classList.add("hidden");
+  document.getElementById("authMsg").textContent="Ссылка восстановления принята. Придумай новый пароль ниже.";
+ }
+});
+
 async function register(){
  const name=document.getElementById("regName").value.trim(),email=document.getElementById("regEmail").value.trim(),password=document.getElementById("regPass").value;
  const msg=document.getElementById("authMsg");
  if(!name||!email||password.length<8){msg.textContent="Укажи имя, почту и пароль не короче 8 символов.";return}
  msg.textContent="Создаём аккаунт ученика...";
- const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});
+ const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:"https://corneplodich.github.io/dodik-z-school/"}});
  if(error){msg.textContent="Ошибка регистрации: "+error.message;return}
  if(data.session){await loadCloudProfile(data.user)}else{msg.textContent="Аккаунт создан! Проверь почту и подтверди адрес, затем войди."}
 }
@@ -163,4 +196,97 @@ function startApp(){
 async function logout(){await supabaseClient.auth.signOut();current=null;document.getElementById("app").classList.add("hidden");document.getElementById("auth").classList.remove("hidden")}
 function tab(id,btn){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");if(id==="homework")renderHomework();if(id==="attendance")renderAttendance();if(id==="calendar")renderCalendar();if(id==="notifications")renderNotifications();if(id==="statistics")renderStatistics()}
 function students(){return db.users.filter(x=>x.role==="student")}
-function fillSelects(){const opts=students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");document.getElementById("gradeStudent").innerHTML=opts||'<option value="">Нет учеников</option>';document.getElementById("gradeSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("taskSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("")
+function fillSelects(){const opts=students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("");document.getElementById("gradeStudent").innerHTML=opts||'<option value="">Нет учеников</option>';document.getElementById("gradeSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("taskSubject").innerHTML=subjects.map(x=>`<option>${esc(x)}</option>`).join("");document.getElementById("journalFilter").innerHTML='<option value="all">Все ученики</option>'+students().map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join("")}
+function addStudent(){const n=document.getElementById("newStudent").value.trim();if(!n)return;if(db.users.some(x=>x.name.toLowerCase()===n.toLowerCase())){alert("Такой пользователь уже есть.");return}db.users.push({name:n,pass:"welcome123",role:"student",avatar:"🙂"});save();document.getElementById("newStudent").value="";fillSelects();renderAll()}
+function addGrade(){if(!isTeacher())return;const student=document.getElementById("gradeStudent").value;if(!student){alert("Сначала добавь ученика.");return}db.grades.push({id:Date.now(),student,subject:document.getElementById("gradeSubject").value,value:document.getElementById("gradeValue").value,date:document.getElementById("gradeDate").value||new Date().toISOString().slice(0,10),comment:document.getElementById("gradeComment").value.trim()});save();notify(student,"Новая оценка",document.getElementById("gradeSubject").value+" · "+document.getElementById("gradeValue").value+" · "+(document.getElementById("gradeDate").value||new Date().toISOString().slice(0,10)));document.getElementById("gradeComment").value="";document.getElementById("gradeMsg").textContent="Оценка добавлена!";renderAll()}
+function delGrade(id){if(!isTeacher())return;if(confirm("Удалить эту запись?")){db.grades=db.grades.filter(x=>x.id!==id);save();renderAll()}}
+function renderJournal(){const filter=isTeacher()?document.getElementById("journalFilter").value:current.name;const list=db.grades.filter(g=>filter==="all"||g.student===filter).sort((a,b)=>b.date.localeCompare(a.date));document.getElementById("gradesTable").innerHTML=list.map(g=>`<tr><td>${esc(g.date)}</td><td>${esc(g.student)}</td><td>${esc(g.subject)}</td><td><b>${esc(g.value)}</b></td><td>${esc(g.comment||"—")}</td><td>${isTeacher()?`<button class="btn" onclick="delGrade(${g.id})">Удалить</button>`:""}</td></tr>`).join("");document.getElementById("emptyGrades").classList.toggle("hidden",list.length>0)}
+function renderStudents(){document.getElementById("studentsList").innerHTML=students().map(s=>{const gs=db.grades.filter(g=>g.student===s.name),nums=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2):"—";return `<div class="student-card"><div class="row"><div style="font-size:32px;flex:0 0 auto">${esc(s.avatar||"🙂")}</div><div><h3>${esc(s.name)}</h3><span class="pill">Ученик</span></div></div><p class="muted small">Оценок: ${gs.length}</p><div>Средний балл: <b>${avg}</b></div></div>`}).join("")||'<p class="muted">Пока учеников нет. Добавь первого через форму выше.</p>'}
+function renderProfile(){document.getElementById("profileAvatar").textContent=current.avatar||"🙂";document.getElementById("profileDisplayName").textContent=current.name;document.getElementById("profileRole").textContent={student:"Ученик",teacher:"Учитель",admin:"Администратор + учитель"}[current.role];document.getElementById("editName").value=current.name;document.getElementById("editAvatar").value=current.avatar||"🙂";const gs=db.grades.filter(g=>g.student===current.name),nums=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2):"—";document.getElementById("myStats").innerHTML=current.role==="student"?`<b>Моя успеваемость</b><p>Оценок: ${gs.length}</p><p>Средний балл: <b>${avg}</b></p>`:`<b>Информация профиля</b><p>Роль: ${document.getElementById("profileRole").textContent}</p><p>Ученики в журнале: ${students().length}</p>`}
+function saveProfile(){const old=current.name,n=document.getElementById("editName").value.trim(),a=document.getElementById("editAvatar").value;if(!n){alert("Имя не может быть пустым.");return}if(db.users.some(u=>u!==current&&u.name.toLowerCase()===n.toLowerCase())){alert("Это имя уже занято. Выбери другое.");return}if(old!==n){db.grades.forEach(g=>{if(g.student===old)g.student=n});db.homework.forEach(t=>{if(t.submissions&&t.submissions[old]){t.submissions[n]=t.submissions[old];delete t.submissions[old]}})}current.name=n;current.avatar=a;save();document.getElementById("welcome").textContent=current.avatar+" "+current.name+"!";renderProfile();renderAll();document.getElementById("profileMsg").textContent="Профиль сохранён!"}
+
+let attendanceDraft={};
+function renderAttendance(){
+ const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+ if(isTeacher()){
+   const saved=db.attendance[date]||{};
+   attendanceDraft={...saved};
+   document.getElementById("attendanceRows").innerHTML=students().map((s,i)=>{
+     const v=attendanceDraft[s.name]||"present";
+     return `<tr><td>${esc(s.avatar||"🙂")} ${esc(s.name)}</td><td><select id="att_${i}" onchange="attendanceDraft['${esc(s.name).replace(/'/g,"&#39;")}']=this.value"><option value="present" ${v==="present"?"selected":""}>Присутствует</option><option value="absent" ${v==="absent"?"selected":""}>Отсутствует</option><option value="late" ${v==="late"?"selected":""}>Опоздал(а)</option></select></td></tr>`;
+   }).join("")||'<tr><td colspan="2" class="muted">Пока нет учеников.</td></tr>';
+ } else {
+   const entries=Object.entries(db.attendance||{}).filter(([d,records])=>records&&records[current.name]).sort((a,b)=>b[0].localeCompare(a[0]));
+   const count={present:0,absent:0,late:0};entries.forEach(([d,r])=>{if(count[r[current.name]]!==undefined)count[r[current.name]]++});
+   document.getElementById("attendanceStats").innerHTML=`<div class="student-card"><div class="muted">Присутствовал(а)</div><div class="stat good">${count.present}</div></div><div class="student-card"><div class="muted">Отсутствовал(а)</div><div class="stat danger">${count.absent}</div></div><div class="student-card"><div class="muted">Опозданий</div><div class="stat">${count.late}</div></div>`;
+   document.getElementById("myAttendanceRows").innerHTML=entries.map(([d,r])=>`<tr><td>${esc(d)}</td><td>${r[current.name]==="present"?'<span class="good">Присутствовал(а)</span>':r[current.name]==="absent"?'<span class="danger">Отсутствовал(а)</span>':'<span class="warn">Опоздал(а)</span>'}</td></tr>`).join("");
+   document.getElementById("attendanceEmpty").classList.toggle("hidden",entries.length>0);
+ }
+}
+function saveAttendance(){
+ if(!isTeacher())return;
+ students().forEach((s,i)=>{const el=document.getElementById("att_"+i);if(el)attendanceDraft[s.name]=el.value});
+ const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+ db.attendance[date]={...attendanceDraft};save();
+ document.getElementById("attendanceMessage").textContent="Посещаемость за "+date+" сохранена!";
+ renderAttendance();
+}
+
+function createTask(){if(!isTeacher())return;const title=document.getElementById("taskTitle").value.trim(),description=document.getElementById("taskDescription").value.trim(),subject=document.getElementById("taskSubject").value,due=document.getElementById("taskDue").value;if(!title||!description){alert("Добавь название и описание задания.");return}db.homework.unshift({id:Date.now(),title,description,subject,due,author:current.name,created:new Date().toISOString().slice(0,10),submissions:{}});save();notify("all","Новое домашнее задание",subject+" · "+title+(due?" · срок до "+due:""));document.getElementById("taskTitle").value="";document.getElementById("taskDescription").value="";document.getElementById("taskDue").value="";document.getElementById("taskMessage").textContent="Задание опубликовано!";renderHomework();document.getElementById("statTasks").textContent=db.homework.length;renderCalendar()}
+function submitTask(id){const t=db.homework.find(x=>x.id===id);if(!t||current.role!=="student")return;t.submissions=t.submissions||{};const old=t.submissions[current.name];if(old&&old.status!=="returned")return;t.submissions[current.name]={status:"submitted",date:new Date().toISOString().slice(0,10)};save();renderHomework()}
+function reviewTask(id,student,status){if(!isTeacher())return;const t=db.homework.find(x=>x.id===id);if(!t)return;t.submissions=t.submissions||{};if(!t.submissions[student])return;t.submissions[student].status=status;save();renderHomework()}
+function deleteTask(id){if(!isTeacher())return;if(confirm("Удалить задание для всех?")){db.homework=db.homework.filter(t=>t.id!==id);save();renderHomework();document.getElementById("statTasks").textContent=db.homework.length}}
+function renderHomework(){const list=db.homework||[];document.getElementById("taskCount").textContent=list.length+" заданий";if(!list.length){document.getElementById("tasksList").innerHTML='<div class="student-card muted">Пока заданий нет. Учитель может опубликовать первое выше.</div>';return}
+document.getElementById("tasksList").innerHTML=list.map(t=>{t.submissions=t.submissions||{};const mine=t.submissions[current.name];let status=mine?.status==="checked"?'<span class="status good">Проверено</span>':mine?.status==="submitted"?'<span class="status warn">Отправлено · ждёт проверки</span>':mine?.status==="returned"?'<span class="status danger">Нужно доработать</span>':'<span class="status muted">Не выполнено</span>';
+let studentActions=current.role==="student"?(mine?.status==="submitted"||mine?.status==="checked"?'':`<button class="btn primary" onclick="submitTask(${t.id})">${mine?.status==="returned"?"Отправить повторно":"Отметить выполненным"}</button>`):"";
+let teacherRows=isTeacher()?`<div style="margin-top:12px"><b>Статус учеников</b><div class="tablewrap" style="margin-top:7px"><table><thead><tr><th>Ученик</th><th>Статус</th><th>Действие</th></tr></thead><tbody>${students().map(s=>{const sub=t.submissions[s.name],st=!sub?"Не отправлено":sub.status==="submitted"?"Отправлено":sub.status==="checked"?"Проверено":"На доработку";return `<tr><td>${esc(s.name)}</td><td>${st}</td><td>${sub&&sub.status==="submitted"?`<button class="btn" onclick="reviewTask(${t.id},'${esc(s.name)}','checked')">Принять</button> <button class="btn" onclick="reviewTask(${t.id},'${esc(s.name)}','returned')">На доработку</button>`:sub&&sub.status==="returned"?`<span class="muted small">Ждём повторную отправку</span>`:"—"}</td></tr>`}).join("")}</tbody></table></div></div>`:"";
+return `<article class="task-card"><div class="task-top"><div><span class="pill">${esc(t.subject)}</span><h3 style="margin-top:8px">${esc(t.title)}</h3><div class="small muted">Выдал: ${esc(t.author)} · Дата: ${esc(t.created)}${t.due?" · Сдать до: "+esc(t.due):""}</div></div><div>${isTeacher()?`<button class="btn" onclick="deleteTask(${t.id})">Удалить</button>`:status}</div></div><p class="task-desc">${esc(t.description)}</p>${studentActions?`<div class="row"><div>${status}</div>${studentActions}</div>`:""}${teacherRows}</article>`}).join("")}
+
+function notify(target,title,message){
+ const recipients=target==="all"?students().map(s=>s.name):[target];
+ recipients.forEach(name=>db.notifications.unshift({id:String(Date.now()+Math.random()),user:name,title,message,date:new Date().toISOString().slice(0,10),read:false}));
+ save();updateUnreadBadge();
+}
+function createEvent(){
+ if(!isTeacher())return;
+ const title=document.getElementById("eventTitle").value.trim(),date=document.getElementById("eventDate").value,type=document.getElementById("eventType").value,description=document.getElementById("eventDescription").value.trim();
+ if(!title||!date){alert("Укажи название и дату события.");return}
+ db.events.unshift({id:Date.now(),title,date,type,description,author:current.name});
+ notify("all","Новое событие: "+title,date+" · "+type);
+ save();document.getElementById("eventTitle").value="";document.getElementById("eventDate").value="";document.getElementById("eventDescription").value="";document.getElementById("eventMessage").textContent="Событие добавлено в календарь!";renderCalendar();
+}
+function deleteEvent(id){if(!isTeacher())return;if(confirm("Удалить событие?")){db.events=db.events.filter(e=>e.id!==id);save();renderCalendar()}}
+function renderCalendar(){
+ const events=[...(db.events||[]).map(e=>({...e,kind:"event"})),...(db.homework||[]).filter(t=>t.due).map(t=>({id:"task"+t.id,title:"Сдать: "+t.title,date:t.due,type:"Домашнее задание",description:t.subject,kind:"task"}))].sort((a,b)=>a.date.localeCompare(b.date));
+ document.getElementById("calendarList").innerHTML=events.length?events.map(e=>`<article class="event-card"><div class="calendar-date">${esc(e.date)}</div><h3>${esc(e.title)}</h3><span class="pill">${esc(e.type)}</span>${e.description?`<p class="muted small">${esc(e.description)}</p>`:""}${e.kind==="event"&&isTeacher()?`<button class="btn" onclick="deleteEvent(${e.id})">Удалить</button>`:""}</article>`).join(""):'<div class="student-card muted">Пока событий нет. Сроки домашних заданий появятся здесь автоматически.</div>';
+}
+function updateUnreadBadge(){
+ const count=(db.notifications||[]).filter(n=>n.user===current?.name&&!n.read).length;
+ const el=document.getElementById("unreadBadge");if(el)el.textContent=count?` · ${count}`:"";
+}
+function renderNotifications(){
+ const list=(db.notifications||[]).filter(n=>n.user===current.name);
+ document.getElementById("notificationsList").innerHTML=list.length?list.map(n=>`<article class="notification-card ${n.read?"":"unread"}"><div class="task-top"><b>${esc(n.title)}</b><span class="small muted">${esc(n.date)}</span></div><p class="task-desc">${esc(n.message)}</p>${!n.read?`<button class="btn" onclick="markRead('${String(n.id)}')">Прочитано</button>`:'<span class="small muted">Прочитано</span>'}</article>`).join(""):'<div class="student-card muted">Пока уведомлений нет.</div>';
+ updateUnreadBadge();
+}
+function markRead(id){const n=db.notifications.find(x=>String(x.id)===String(id)&&x.user===current.name);if(n)n.read=true;save();renderNotifications()}
+function markAllRead(){db.notifications.filter(n=>n.user===current.name).forEach(n=>n.read=true);save();renderNotifications()}
+function renderStatistics(){
+ const gs=db.grades||[],nums=gs.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),avg=nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2):"—";
+ let present=0,absent=0,late=0;
+ Object.values(db.attendance||{}).forEach(day=>Object.values(day||{}).forEach(v=>{if(v==="present")present++;else if(v==="absent")absent++;else if(v==="late")late++}));
+ document.getElementById("classStats").innerHTML=`<div class="student-card"><div class="muted">Учеников</div><div class="metric">${students().length}</div></div><div class="student-card"><div class="muted">Средний балл класса</div><div class="metric">${avg}</div></div><div class="student-card"><div class="muted">Всего оценок</div><div class="metric">${gs.length}</div></div><div class="student-card"><div class="muted">Присутствий / опозданий / пропусков</div><div class="metric">${present} / ${late} / ${absent}</div></div>`;
+ document.getElementById("studentStats").innerHTML=students().map(s=>{const sg=gs.filter(g=>g.student===s.name),sn=sg.map(g=>Number(g.value)).filter(n=>n>=2&&n<=5),sa=sn.length?(sn.reduce((a,b)=>a+b,0)/sn.length).toFixed(2):"—";const records=Object.values(db.attendance||{}).map(d=>d?.[s.name]).filter(Boolean);const p=records.filter(x=>x==="present").length,a=records.filter(x=>x==="absent").length,l=records.filter(x=>x==="late").length;return `<div class="student-card"><div class="task-top"><b>${esc(s.avatar||"🙂")} ${esc(s.name)}</b><span class="pill">Средний балл: ${sa}</span></div><p class="muted small">Оценок: ${sg.length} · Присутствий: ${p} · Опозданий: ${l} · Пропусков: ${a}</p></div>`}).join("")||'<p class="muted">Пока нет учеников.</p>';
+}
+
+function renderAll(){fillSelects();renderJournal();renderStudents();document.getElementById("statStudents").textContent=students().length;document.getElementById("statGrades").textContent=db.grades.length;document.getElementById("statTasks").textContent=db.homework.length;updateUnreadBadge();document.getElementById("scheduleBody").innerHTML=schedule.map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join("")}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+save();
+(async()=>{
+ try{
+  const {data,error}=await withTimeout(supabaseClient.auth.getSession(),12000,"Проверка сохранённой сессии");
+  if(error){document.getElementById("authMsg").textContent="Не удалось восстановить сессию: "+error.message;return}
+  if(data.session)await loadCloudProfile(data.session.user);
+ }catch(e){document.getElementById("authMsg").textContent="Не удалось автоматически войти: "+(e?.message||String(e))+" Если ты не входил, можно заполнить форму вручную.";}
+})();
+</script></body></html>
